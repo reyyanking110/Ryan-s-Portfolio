@@ -39,6 +39,19 @@ describe("Contact form", () => {
     expect(screen.getByRole("button", { name: "Graphic Design" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("rejects whitespace-only form values without opening WhatsApp", () => {
+    const open = vi.fn(() => null);
+    vi.stubGlobal("open", open);
+    const { container } = render(<Contact />);
+    const nameField = screen.getByRole("textbox", { name: "Your Name" }) as HTMLInputElement;
+    const detailsField = screen.getByRole("textbox", { name: "Project Details" }) as HTMLTextAreaElement;
+    fireEvent.change(nameField, { target: { value: "   " } });
+    fireEvent.change(detailsField, { target: { value: "   " } });
+    fireEvent.submit(container.querySelector("form")!);
+    expect(open).not.toHaveBeenCalled();
+    expect(nameField.validity.customError || detailsField.validity.customError).toBe(true);
+  });
+
   it("reports a blocked WhatsApp popup", async () => {
     vi.stubGlobal("open", vi.fn(() => null));
     render(<Contact />);

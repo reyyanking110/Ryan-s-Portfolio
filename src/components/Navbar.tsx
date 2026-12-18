@@ -39,11 +39,12 @@ export default function Navbar() {
       className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-4"
     >
       <nav
+        aria-label="Main navigation"
         className={`flex w-full max-w-6xl items-center justify-between rounded-2xl px-4 py-3 transition-all duration-500 sm:px-6 ${
           scrolled ? "glass shadow-2xl shadow-black/40" : "bg-transparent"
         }`}
       >
-        <a href="#home" className="group flex items-center gap-3">
+        <a href="#home" aria-label="Ryan Graphix Designz home" className="group flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 font-display text-sm font-black text-white shadow-lg shadow-violet-500/30 transition-transform duration-500 group-hover:rotate-[360deg]">
             RG
           </span>
@@ -58,6 +59,7 @@ export default function Navbar() {
             <li key={l.id}>
               <a
                 href={`#${l.id}`}
+                aria-current={active === l.id ? "location" : undefined}
                 className={`relative rounded-full px-4 py-2 text-sm transition-colors ${
                   active === l.id ? "text-white" : "text-white/60 hover:text-white"
                 }`}
@@ -88,6 +90,8 @@ export default function Navbar() {
           onClick={() => setOpen((o) => !o)}
           className="grid h-10 w-10 place-items-center rounded-xl glass md:hidden"
           aria-label="Toggle menu"
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -95,7 +99,9 @@ export default function Navbar() {
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <motion.nav
+            id="mobile-navigation"
+            aria-label="Mobile navigation"
             initial={{ opacity: 0, y: -20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
@@ -105,6 +111,7 @@ export default function Navbar() {
               <motion.a
                 key={l.id}
                 href={`#${l.id}`}
+                aria-current={active === l.id ? "location" : undefined}
                 onClick={() => setOpen(false)}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -122,7 +129,7 @@ export default function Navbar() {
             >
               Hire Me
             </a>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </motion.header>

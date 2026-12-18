@@ -14,22 +14,44 @@ export const BRAND = {
   bio: "Assalam-u-Alaikum! My name is Syed Reyyan Abbas Rizvi, and I am a Professional Vibe Coder, specializing in AI-powered web development, creative automation, and modern digital experiences.",
 };
 
-export const PROJECTS = [
+type Project = {
+  title: string;
+  url: string;
+  repositoryUrl?: string;
+  domain: string;
+  desc: string;
+  tags: string[];
+  gradient: string;
+  screenshot?: string;
+};
+
+export const PROJECTS: Project[] = [
   {
-    title: "Reyyan Abbas — Personal Portfolio",
-    url: "https://reyyanabbas.vercel.app",
-    domain: "reyyanabbas.vercel.app",
-    desc: "A sleek personal portfolio showcasing identity, skills and work — crafted with modern UI patterns, smooth motion and a fully responsive layout.",
-    tags: ["React", "AI-Assisted", "Vercel", "Responsive"],
-    gradient: "from-violet-600 via-fuchsia-500 to-pink-500",
+    title: "Ryan Game",
+    url: "https://ryangame.vercel.app",
+    repositoryUrl: "https://github.com/reyyanking110/Ryan-s-Game",
+    domain: "ryangame.vercel.app",
+    desc: "A Flappy Bird-style game: flap past the pipes with Space or a tap, press P to pause, and press R to restart.",
+    tags: ["React", "TypeScript", "Vite"],
+    gradient: "from-amber-500 via-orange-500 to-rose-500",
   },
   {
-    title: "MyWebsite — Orcin Alpha",
-    url: "https://mywebsite-orcin-alpha.vercel.app",
-    domain: "mywebsite-orcin-alpha.vercel.app",
-    desc: "A modern web experience built with a vibe-coding workflow — fast iterations, clean visuals and production-ready deployment on the edge.",
-    tags: ["Web App", "Vibe Coding", "Vercel", "Modern UI"],
+    title: "PMP4Flow",
+    url: "https://pmp4flow.vercel.app",
+    repositoryUrl: "https://github.com/reyyanking110/Video-prompt-gent",
+    domain: "pmp4flow.vercel.app",
+    desc: "Turns a spoken or typed idea in Urdu, Roman Urdu, Hindi, or Hinglish into a ready-to-copy English video prompt for Google Flow.",
+    tags: ["React", "TypeScript", "Vite"],
     gradient: "from-cyan-500 via-sky-500 to-indigo-600",
+  },
+  {
+    title: "Blink Eye Catcher",
+    url: "https://blink-catcher.vercel.app",
+    repositoryUrl: "https://github.com/reyyanking110/blink-eye-catcher",
+    domain: "blink-catcher.vercel.app",
+    desc: "A real-time blink counter and face-analysis dashboard that processes webcam video locally in the browser with MediaPipe Face Landmarker.",
+    tags: ["React", "TypeScript", "MediaPipe"],
+    gradient: "from-violet-600 via-fuchsia-500 to-pink-500",
   },
 ];
 

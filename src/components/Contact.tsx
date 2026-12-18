@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Mail, Send, Copy, Check } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { BRAND } from "../data";
 import { GithubIcon, InstagramIcon, WhatsappIcon } from "./BrandIcons";
 import { Reveal, SectionHeading } from "./ui";
@@ -13,18 +13,38 @@ export default function Contact() {
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const text = `Assalam-u-Alaikum Reyyan! 👋\n\nName: ${name}\nService: ${service}\n\n${msg}`;
+  const text = `Assalam-u-Alaikum Reyyan! 👋\n\nName: ${name.trim()}\nService: ${service}\n\n${msg.trim()}`;
+
+  const validateForm = () => {
+    const form = formRef.current;
+    if (!form?.reportValidity()) return false;
+
+    const invalidField = !name.trim()
+      ? form.elements.namedItem("name") as HTMLInputElement
+      : !msg.trim()
+        ? form.elements.namedItem("details") as HTMLTextAreaElement
+        : null;
+
+    if (!invalidField) return true;
+    invalidField.setCustomValidity("Please enter a value that is not only whitespace.");
+    invalidField.reportValidity();
+    invalidField.focus();
+    return false;
+  };
 
   const sendWhatsapp = (e: FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
     const opened = window.open(`${BRAND.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
     if (opened) opened.opener = null;
     setFeedback(opened ? "WhatsApp opened in a new tab. Review and send your message there." : "WhatsApp could not be opened. Allow pop-ups or use the WhatsApp contact link.");
   };
 
   const sendEmail = () => {
-    window.location.href = `mailto:${BRAND.email}?subject=${encodeURIComponent(`${service} inquiry from ${name || "your website"}`)}&body=${encodeURIComponent(text)}`;
+    if (!validateForm()) return;
+    window.location.href = `mailto:${BRAND.email}?subject=${encodeURIComponent(`${service} inquiry from ${name.trim() || "your website"}`)}&body=${encodeURIComponent(text)}`;
   };
 
   const copyEmail = async () => {
@@ -89,7 +109,7 @@ export default function Contact() {
           </div>
 
           <Reveal delay={0.1}>
-            <form onSubmit={sendWhatsapp} className="gradient-border relative rounded-3xl bg-white/[0.03] p-7 sm:p-9">
+            <form ref={formRef} onSubmit={sendWhatsapp} className="gradient-border relative rounded-3xl bg-white/[0.03] p-7 sm:p-9">
               <h3 className="font-display text-2xl font-semibold text-white">Start a project</h3>
               <p className="mt-1 text-sm text-white/50">Fill this in & send directly via WhatsApp or Email.</p>
 
@@ -98,9 +118,13 @@ export default function Contact() {
                 id="contact-name"
                 name="name"
                 autoComplete="name"
+                maxLength={100}
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  e.currentTarget.setCustomValidity("");
+                  setName(e.target.value);
+                }}
                 placeholder="e.g. Ali Khan"
                 className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition placeholder:text-white/30 focus:border-violet-400 focus:bg-white/[0.07] focus:ring-4 focus:ring-violet-500/20"
               />
@@ -131,10 +155,14 @@ export default function Contact() {
               <textarea
                 id="contact-details"
                 name="details"
+                maxLength={2000}
                 required
                 rows={4}
                 value={msg}
-                onChange={(e) => setMsg(e.target.value)}
+                onChange={(e) => {
+                  e.currentTarget.setCustomValidity("");
+                  setMsg(e.target.value);
+                }}
                 placeholder="Tell me about your idea..."
                 className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition placeholder:text-white/30 focus:border-violet-400 focus:bg-white/[0.07] focus:ring-4 focus:ring-violet-500/20"
               />

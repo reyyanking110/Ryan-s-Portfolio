@@ -30,8 +30,8 @@ export default function Footer() {
             </div>
           </div>
 
-          <div>
-            <h4 className="font-display font-semibold text-white">Navigate</h4>
+          <nav aria-label="Footer navigation">
+            <h3 className="font-display font-semibold text-white">Navigate</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/50">
               {["About", "Services", "Projects", "Channels", "Contact"].map((l) => (
                 <li key={l}>
@@ -39,10 +39,10 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
           <div>
-            <h4 className="font-display font-semibold text-white">Projects</h4>
+            <h3 className="font-display font-semibold text-white">Projects</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/50">
               {PROJECTS.map((p) => (
                 <li key={p.url}>
@@ -53,7 +53,7 @@ export default function Footer() {
           </div>
 
           <div>
-            <h4 className="font-display font-semibold text-white">YouTube</h4>
+            <h3 className="font-display font-semibold text-white">YouTube</h3>
             <ul className="mt-4 space-y-2.5 text-sm text-white/50">
               {CHANNELS.map((c) => (
                 <li key={c.handle}>
@@ -67,6 +67,7 @@ export default function Footer() {
         </div>
 
         <motion.h2
+          aria-hidden="true"
           initial={{ opacity: 0, y: 60 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}

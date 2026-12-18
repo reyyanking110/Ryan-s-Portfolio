@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title description">
+  <title id="title">Ryan Graphix Designz — Syed Reyyan Abbas Rizvi</title>
+  <desc id="description">Vibe Coder, Designer, Creator. A dark portfolio-style banner with softly floating isometric shapes in violet and cyan.</desc>
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="cubeTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4c1d95"/>
+      <stop offset="1" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="cubeRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#164e63"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+    <radialGradient id="violetGlow">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyanGlow">
+      <stop offset="0" stop-color="#0891b2" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#0891b2" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#fff" stroke-opacity=".045" stroke-width="1"/>
+    </pattern>
+    <filter id="softBlur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="200%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="13"/>
+      <feOffset dy="15"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".42"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .float { animation: float 8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .float-slow { animation: float 10s ease-in-out -3s infinite; transform-box: fill-box; transform-origin: center; }
+      .role { animation: breathe 7s ease-in-out infinite; }
+      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+      @keyframes breathe { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .float, .float-slow, .role { animation: none !important; transform: none !important; opacity: 1 !important; }
+      }
+    </style>
+  </defs>
+
+  <rect width="1200" height="400" rx="0" fill="#07060d"/>
+  <rect width="1200" height="400" fill="url(#grid)"/>
+  <ellipse cx="310" cy="195" rx="330" ry="215" fill="url(#violetGlow)" filter="url(#softBlur)"/>
+  <ellipse cx="1010" cy="215" rx="270" ry="190" fill="url(#cyanGlow)" filter="url(#softBlur)"/>
+
+  <g transform="translate(64 64)">
+    <rect width="54" height="54" rx="14" fill="url(#accent)"/>
+    <text x="27" y="36" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#fff">RG</text>
+  </g>
+  <text x="64" y="195" fill="#e9e7f5" font-family="Space Grotesk, Inter, system-ui, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.8">Ryan Graphix Designz</text>
+  <text x="67" y="244" fill="url(#accent)" font-family="Space Grotesk, Inter, system-ui, sans-serif" font-size="24" font-weight="600" class="role">Vibe Coder  •  Designer  •  Creator</text>
+  <text x="67" y="286" fill="#e9e7f5" fill-opacity=".58" font-family="Inter, system-ui, sans-serif" font-size="17">Syed Reyyan Abbas Rizvi</text>
+  <rect x="67" y="319" width="92" height="3" rx="1.5" fill="url(#accent)" opacity=".9"/>
+  <circle cx="175" cy="320.5" r="3" fill="#22d3ee" opacity=".75"/>
+
+  <g class="float" filter="url(#shadow)">
+    <path d="M828 118 968 66l151 61-141 56z" fill="url(#cubeTop)" stroke="#a855f7" stroke-opacity=".72" stroke-width="1.5"/>
+    <path d="m828 118 150 65v139l-150-67z" fill="url(#cubeLeft)" stroke="#a855f7" stroke-opacity=".48" stroke-width="1.5"/>
+    <path d="m978 183 141-56v139l-141 56z" fill="url(#cubeRight)" stroke="#22d3ee" stroke-opacity=".58" stroke-width="1.5"/>
+    <path d="m860 132 116-43 118 48-117 47z" fill="none" stroke="#c4b5fd" stroke-opacity=".3" stroke-width="1"/>
+    <path d="m978 184v136" stroke="#22d3ee" stroke-opacity=".28"/>
+    <path d="m828 118 150 65 141-56" fill="none" stroke="#fff" stroke-opacity=".18"/>
+  </g>
+  <g class="float-slow" opacity=".8">
+    <path d="m782 290 39-15 41 17-40 16z" fill="#312e81" stroke="#a855f7" stroke-opacity=".55"/>
+    <path d="m782 290 40 18v39l-40-18z" fill="#4c1d95" stroke="#a855f7" stroke-opacity=".38"/>
+    <path d="m822 308 40-16v39l-40 16z" fill="#164e63" stroke="#22d3ee" stroke-opacity=".42"/>
+  </g>
+  <circle cx="1137" cy="76" r="3" fill="#22d3ee" opacity=".8"/>
+  <circle cx="767" cy="99" r="2" fill="#a855f7" opacity=".8"/>
+</svg>

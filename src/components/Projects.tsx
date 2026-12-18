@@ -1,10 +1,26 @@
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { ArrowUpRight, ExternalLink, Lock } from "lucide-react";
 import { PROJECTS, BRAND } from "../data";
 import { GithubIcon } from "./BrandIcons";
 import { Reveal, SectionHeading } from "./ui";
 
-function BrowserPreview({ domain, gradient }: { domain: string; gradient: string }) {
+function BrowserPreview({
+  title,
+  domain,
+  description,
+  gradient,
+  screenshot,
+}: {
+  title: string;
+  domain: string;
+  description: string;
+  gradient: string;
+  screenshot?: string;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const showScreenshot = screenshot && !imageFailed;
+
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0a14] shadow-2xl">
       <div className="flex items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
@@ -19,9 +35,21 @@ function BrowserPreview({ domain, gradient }: { domain: string; gradient: string
         </div>
       </div>
       <div className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${gradient}`}>
-        <div className="absolute inset-0 grid place-items-center">
-          <span className="font-display text-2xl font-bold text-white/80">{domain.split(".")[0]}</span>
-        </div>
+        {showScreenshot ? (
+          <img
+            src={screenshot}
+            alt={`${title} website screenshot`}
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0b0a14]/75 px-6 text-center">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-white/50">Project Preview</span>
+            <span className="mt-3 font-display text-2xl font-bold leading-tight text-white sm:text-3xl">{title}</span>
+            <span className="mt-3 max-w-sm text-sm leading-relaxed text-white/70">{description}</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -52,7 +80,7 @@ export default function Projects() {
                 >
                   <div className={`absolute -inset-4 rounded-3xl bg-gradient-to-r ${p.gradient} opacity-20 blur-2xl transition-opacity duration-500 group-hover:opacity-40`} />
                   <div className="relative">
-                    <BrowserPreview domain={p.domain} gradient={p.gradient} />
+                    <BrowserPreview title={p.title} domain={p.domain} description={p.desc} gradient={p.gradient} screenshot={p.screenshot} />
                     <div className="absolute inset-0 top-10 grid place-items-center rounded-b-2xl bg-black/0 opacity-0 transition-all duration-500 group-hover:bg-black/50 group-hover:opacity-100">
                       <span className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black">
                         Visit Live Site <ExternalLink className="h-4 w-4" />
@@ -84,12 +112,12 @@ export default function Projects() {
                     <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </a>
                   <a
-                    href={BRAND.github}
+                    href={p.repositoryUrl ?? BRAND.github}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 rounded-full glass px-6 py-3 text-sm font-semibold text-white hover:bg-white/10"
                   >
-                    <GithubIcon className="h-4 w-4" /> GitHub Profile
+                    <GithubIcon className="h-4 w-4" /> {p.repositoryUrl ? "Source Code" : "GitHub Profile"}
                   </a>
                 </div>
               </Reveal>
@@ -104,7 +132,7 @@ export default function Projects() {
                 <GithubIcon className="h-7 w-7" />
               </div>
               <div>
-                <p className="font-display text-xl font-semibold text-white">More on GitHub</p>
+                <p className="font-display text-xl font-semibold text-white">GitHub Portfolio</p>
                 <p className="text-sm text-white/50">github.com/{BRAND.githubHandle}</p>
               </div>
             </div>
@@ -114,7 +142,7 @@ export default function Projects() {
               rel="noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
             >
-              Explore Repositories <ArrowUpRight className="h-4 w-4" />
+              Visit GitHub Profile <ArrowUpRight className="h-4 w-4" />
             </a>
           </div>
         </Reveal>

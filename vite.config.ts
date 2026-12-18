@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   plugins: [react(), tailwindcss(), viteSingleFile()],
   server: {
-    allowedHosts: true,
+    allowedHosts: [".e2b.app"],
   },
   test: {
     environment: "jsdom",

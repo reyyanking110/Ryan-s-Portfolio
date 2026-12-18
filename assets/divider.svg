@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="16" viewBox="0 0 1200 16" role="img" aria-labelledby="title">
+  <title id="title">Violet-to-cyan section divider</title>
+  <defs>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a855f7" stop-opacity="0"/>
+      <stop offset=".2" stop-color="#a855f7" stop-opacity=".7"/>
+      <stop offset=".52" stop-color="#e9e7f5" stop-opacity=".6"/>
+      <stop offset=".82" stop-color="#22d3ee" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-100%" width="120%" height="300%">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+    <style>
+      .line { animation: shimmer 7s ease-in-out infinite; transform-origin: center; }
+      @keyframes shimmer { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .line { animation: none !important; opacity: .82; } }
+    </style>
+  </defs>
+  <path d="M35 8H1165" stroke="url(#line)" stroke-width="4" stroke-linecap="round" filter="url(#glow)" opacity=".5"/>
+  <path class="line" d="M35 8H1165" stroke="url(#line)" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
