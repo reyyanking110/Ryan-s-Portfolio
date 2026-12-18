@@ -1,22 +1,32 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 export default function Loader({ onDone }: { onDone: () => void }) {
   const [count, setCount] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>;
+    if (reduceMotion) {
+      setCount(100);
+      timeout = setTimeout(onDone, 0);
+      return () => clearTimeout(timeout);
+    }
     const id = setInterval(() => {
-      setCount((c) => {
-        if (c >= 100) {
+      setCount((current) => {
+        if (current >= 100) {
           clearInterval(id);
-          setTimeout(onDone, 350);
+          timeout = setTimeout(onDone, 350);
           return 100;
         }
-        return Math.min(100, c + Math.ceil(Math.random() * 9));
+        return Math.min(100, current + Math.ceil(Math.random() * 9));
       });
     }, 45);
-    return () => clearInterval(id);
-  }, [onDone]);
+    return () => {
+      clearInterval(id);
+      clearTimeout(timeout);
+    };
+  }, [onDone, reduceMotion]);
 
   return (
     <motion.div

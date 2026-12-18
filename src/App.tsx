@@ -1,4 +1,4 @@
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useCallback, useState } from "react";
 import Loader from "./components/Loader";
 import Navbar from "./components/Navbar";
@@ -19,28 +19,25 @@ export default function App() {
   const done = useCallback(() => setLoading(false), []);
 
   return (
-    <div className="noise relative min-h-screen">
-      <AnimatePresence>{loading && <Loader key="loader" onDone={done} />}</AnimatePresence>
-
-      {!loading && (
-        <>
-          <ScrollProgress />
-          <CursorGlow />
-          <Navbar />
-          <main className="relative z-10">
-            <Hero />
-            <Marquee />
-            <About />
-            <Services />
-            <Projects />
-            <Process />
-            <Channels />
-            <Contact />
-          </main>
-          <Footer />
-          <FloatingWhatsapp />
-        </>
-      )}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="noise relative min-h-screen">
+        <AnimatePresence>{loading && <Loader key="loader" onDone={done} />}</AnimatePresence>
+        <ScrollProgress />
+        <CursorGlow />
+        <Navbar />
+        <main className="relative z-10">
+          <Hero />
+          <Marquee />
+          <About />
+          <Services />
+          <Projects />
+          <Process />
+          <Channels />
+          <Contact />
+        </main>
+        <Footer />
+        <FloatingWhatsapp />
+      </div>
+    </MotionConfig>
   );
 }
