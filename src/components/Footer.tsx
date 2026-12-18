@@ -23,7 +23,7 @@ export default function Footer() {
                 { h: BRAND.whatsapp, i: <WhatsappIcon className="h-4 w-4" />, l: "WhatsApp" },
                 { h: `mailto:${BRAND.email}`, i: <Mail className="h-4 w-4" />, l: "Email" },
               ].map((s) => (
-                <a key={s.l} href={s.h} target="_blank" rel="noreferrer" aria-label={s.l} className="grid h-10 w-10 place-items-center rounded-full glass text-white/60 transition hover:-translate-y-1 hover:text-white">
+                <a key={s.l} href={s.h} {...(!s.h.startsWith("mailto:") ? { target: "_blank", rel: "noreferrer" } : {})} aria-label={s.l} className="grid h-10 w-10 place-items-center rounded-full glass text-white/60 transition hover:-translate-y-1 hover:text-white">
                   {s.i}
                 </a>
               ))}

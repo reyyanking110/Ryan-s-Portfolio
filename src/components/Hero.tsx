@@ -188,8 +188,7 @@ export default function Hero() {
               <a
                 key={s.label}
                 href={s.href}
-                target="_blank"
-                rel="noreferrer"
+                {...(!s.href.startsWith("mailto:") ? { target: "_blank", rel: "noreferrer" } : {})}
                 aria-label={s.label}
                 className="grid h-11 w-11 place-items-center rounded-full glass text-white/70 transition-all hover:-translate-y-1 hover:text-white hover:shadow-lg hover:shadow-violet-500/30"
               >

@@ -4,7 +4,7 @@ import { PROJECTS, BRAND } from "../data";
 import { GithubIcon } from "./BrandIcons";
 import { Reveal, SectionHeading } from "./ui";
 
-function BrowserPreview({ url, domain, gradient }: { url: string; domain: string; gradient: string }) {
+function BrowserPreview({ domain, gradient }: { domain: string; gradient: string }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0a14] shadow-2xl">
       <div className="flex items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
@@ -22,13 +22,6 @@ function BrowserPreview({ url, domain, gradient }: { url: string; domain: string
         <div className="absolute inset-0 grid place-items-center">
           <span className="font-display text-2xl font-bold text-white/80">{domain.split(".")[0]}</span>
         </div>
-        <iframe
-          src={url}
-          title={domain}
-          loading="lazy"
-          tabIndex={-1}
-          className="pointer-events-none absolute left-0 top-0 h-[250%] w-[250%] origin-top-left scale-[0.4] border-0 bg-transparent transition-transform duration-[1.5s]"
-        />
       </div>
     </div>
   );
@@ -59,7 +52,7 @@ export default function Projects() {
                 >
                   <div className={`absolute -inset-4 rounded-3xl bg-gradient-to-r ${p.gradient} opacity-20 blur-2xl transition-opacity duration-500 group-hover:opacity-40`} />
                   <div className="relative">
-                    <BrowserPreview url={p.url} domain={p.domain} gradient={p.gradient} />
+                    <BrowserPreview domain={p.domain} gradient={p.gradient} />
                     <div className="absolute inset-0 top-10 grid place-items-center rounded-b-2xl bg-black/0 opacity-0 transition-all duration-500 group-hover:bg-black/50 group-hover:opacity-100">
                       <span className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black">
                         Visit Live Site <ExternalLink className="h-4 w-4" />
@@ -96,7 +89,7 @@ export default function Projects() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 rounded-full glass px-6 py-3 text-sm font-semibold text-white hover:bg-white/10"
                   >
-                    <GithubIcon className="h-4 w-4" /> GitHub
+                    <GithubIcon className="h-4 w-4" /> GitHub Profile
                   </a>
                 </div>
               </Reveal>

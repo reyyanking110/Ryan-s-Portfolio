@@ -12,15 +12,15 @@ export default function Contact() {
   const [service, setService] = useState("Website");
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [feedback, setFeedback] = useState("");
 
   const text = `Assalam-u-Alaikum Reyyan! 👋\n\nName: ${name}\nService: ${service}\n\n${msg}`;
 
   const sendWhatsapp = (e: FormEvent) => {
     e.preventDefault();
-    window.open(`${BRAND.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
-    setSent(true);
-    setTimeout(() => setSent(false), 3000);
+    const opened = window.open(`${BRAND.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
+    if (opened) opened.opener = null;
+    setFeedback(opened ? "WhatsApp opened in a new tab. Review and send your message there." : "WhatsApp could not be opened. Allow pop-ups or use the WhatsApp contact link.");
   };
 
   const sendEmail = () => {
@@ -31,9 +31,11 @@ export default function Contact() {
     try {
       await navigator.clipboard.writeText(BRAND.email);
       setCopied(true);
+      setFeedback("Email address copied to clipboard.");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* ignore */
+      setCopied(false);
+      setFeedback("Could not copy the email address. Select and copy it from the contact details above.");
     }
   };
 
@@ -61,8 +63,7 @@ export default function Contact() {
               <Reveal key={c.label} delay={i * 0.08}>
                 <motion.a
                   href={c.href}
-                  target="_blank"
-                  rel="noreferrer"
+                  {...(!c.href.startsWith("mailto:") ? { target: "_blank", rel: "noreferrer" } : {})}
                   whileHover={{ x: 6 }}
                   className="group flex items-center gap-4 rounded-2xl glass p-5 transition-colors hover:bg-white/[0.06]"
                 >
@@ -92,8 +93,11 @@ export default function Contact() {
               <h3 className="font-display text-2xl font-semibold text-white">Start a project</h3>
               <p className="mt-1 text-sm text-white/50">Fill this in & send directly via WhatsApp or Email.</p>
 
-              <label className="mt-7 block text-sm text-white/70">Your Name</label>
+              <label htmlFor="contact-name" className="mt-7 block text-sm text-white/70">Your Name</label>
               <input
+                id="contact-name"
+                name="name"
+                autoComplete="name"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -101,12 +105,14 @@ export default function Contact() {
                 className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition placeholder:text-white/30 focus:border-violet-400 focus:bg-white/[0.07] focus:ring-4 focus:ring-violet-500/20"
               />
 
-              <label className="mt-5 block text-sm text-white/70">I need help with</label>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <fieldset className="mt-5">
+                <legend className="block text-sm text-white/70">I need help with</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
                 {SERVICES.map((s) => (
                   <button
                     type="button"
                     key={s}
+                    aria-pressed={service === s}
                     onClick={() => setService(s)}
                     className={`relative rounded-full px-4 py-2 text-sm transition-colors ${
                       service === s ? "text-white" : "border border-white/10 text-white/60 hover:text-white"
@@ -118,10 +124,13 @@ export default function Contact() {
                     {s}
                   </button>
                 ))}
-              </div>
+                </div>
+              </fieldset>
 
-              <label className="mt-5 block text-sm text-white/70">Project Details</label>
+              <label htmlFor="contact-details" className="mt-5 block text-sm text-white/70">Project Details</label>
               <textarea
+                id="contact-details"
+                name="details"
                 required
                 rows={4}
                 value={msg}
@@ -136,7 +145,7 @@ export default function Contact() {
                   className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-600/20 transition-transform active:scale-95"
                 >
                   <AnimatePresence mode="wait" initial={false}>
-                    {sent ? (
+                    {feedback.startsWith("WhatsApp opened") ? (
                       <motion.span key="ok" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} className="flex items-center gap-2">
                         <Check className="h-5 w-5" /> Opening WhatsApp
                       </motion.span>
@@ -155,6 +164,7 @@ export default function Contact() {
                   <Send className="h-4 w-4" /> Send Email
                 </button>
               </div>
+              <p className="mt-3 min-h-5 text-sm text-white/70" role="status" aria-live="polite">{feedback}</p>
             </form>
           </Reveal>
         </div>
