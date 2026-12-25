@@ -10,3 +10,6 @@ coverage/
 .turbo/
 
 *.tsbuildinfo
+
+# Next.js dev-server generated
+AGENTS.md
