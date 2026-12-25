@@ -1,9 +1,5 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { Mail, Send, Copy, Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { BRAND } from "../data";
-import { GithubIcon, InstagramIcon, WhatsappIcon } from "./BrandIcons";
-import { Reveal, SectionHeading } from "./ui";
 
 const SERVICES = ["Website", "Graphic Design", "Automation", "AI Integration", "Other"];
 
@@ -13,18 +9,23 @@ export default function Contact() {
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const text = `Assalam-u-Alaikum Reyyan!\n\nName: ${name.trim()}\nService: ${service}\n\n${msg.trim()}`;
 
-  const text = `Assalam-u-Alaikum Reyyan! 👋\n\nName: ${name}\nService: ${service}\n\n${msg}`;
-
-  const sendWhatsapp = (e: FormEvent) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!name.trim() || !msg.trim()) {
+      setFeedback("Please enter your name and project details.");
+      return;
+    }
+    const method = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-method");
+    if (method === "email") {
+      window.location.href = `mailto:${BRAND.email}?subject=${encodeURIComponent(`${service} inquiry from ${name.trim()}`)}&body=${encodeURIComponent(text)}`;
+      setFeedback("Your email app was requested. Review and send your message there.");
+      return;
+    }
     const opened = window.open(`${BRAND.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
     if (opened) opened.opener = null;
     setFeedback(opened ? "WhatsApp opened in a new tab. Review and send your message there." : "WhatsApp could not be opened. Allow pop-ups or use the WhatsApp contact link.");
-  };
-
-  const sendEmail = () => {
-    window.location.href = `mailto:${BRAND.email}?subject=${encodeURIComponent(`${service} inquiry from ${name || "your website"}`)}&body=${encodeURIComponent(text)}`;
   };
 
   const copyEmail = async () => {
@@ -32,143 +33,37 @@ export default function Contact() {
       await navigator.clipboard.writeText(BRAND.email);
       setCopied(true);
       setFeedback("Email address copied to clipboard.");
-      setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
       setFeedback("Could not copy the email address. Select and copy it from the contact details above.");
     }
   };
 
-  const CHANNELS = [
-    { icon: <WhatsappIcon className="h-6 w-6" />, label: "WhatsApp", value: BRAND.phone, href: BRAND.whatsapp, color: "from-emerald-500 to-green-600" },
-    { icon: <Mail className="h-6 w-6" />, label: "Email", value: BRAND.email, href: `mailto:${BRAND.email}`, color: "from-violet-500 to-indigo-600" },
-    { icon: <InstagramIcon className="h-6 w-6" />, label: "Instagram", value: `@${BRAND.instagramHandle}`, href: BRAND.instagram, color: "from-pink-500 via-rose-500 to-amber-500" },
-    { icon: <GithubIcon className="h-6 w-6" />, label: "GitHub", value: BRAND.githubHandle, href: BRAND.github, color: "from-zinc-600 to-zinc-800" },
-  ];
-
-  return (
-    <section id="contact" className="relative py-28 sm:py-36">
-      <div className="absolute inset-x-0 bottom-0 mx-auto h-96 max-w-4xl rounded-full bg-violet-600/15 blur-[140px]" />
-      <div className="relative mx-auto max-w-6xl px-5">
-        <SectionHeading
-          eyebrow="Contact"
-          title="Let's build something"
-          highlight="amazing"
-          sub="Have an idea, a project or just want to say Salam? Drop a message — I usually reply quickly on WhatsApp."
-        />
-
-        <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr]">
-          <div className="space-y-4">
-            {CHANNELS.map((c, i) => (
-              <Reveal key={c.label} delay={i * 0.08}>
-                <motion.a
-                  href={c.href}
-                  {...(!c.href.startsWith("mailto:") ? { target: "_blank", rel: "noreferrer" } : {})}
-                  whileHover={{ x: 6 }}
-                  className="group flex items-center gap-4 rounded-2xl glass p-5 transition-colors hover:bg-white/[0.06]"
-                >
-                  <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${c.color} text-white shadow-lg transition-transform group-hover:scale-110`}>
-                    {c.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm text-white/50">{c.label}</p>
-                    <p className="truncate font-medium text-white">{c.value}</p>
-                  </div>
-                </motion.a>
-              </Reveal>
-            ))}
-            <Reveal delay={0.35}>
-              <button
-                onClick={copyEmail}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 p-4 text-sm text-white/60 transition-colors hover:border-white/30 hover:text-white"
-              >
-                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                {copied ? "Email copied!" : "Copy email address"}
-              </button>
-            </Reveal>
-          </div>
-
-          <Reveal delay={0.1}>
-            <form onSubmit={sendWhatsapp} className="gradient-border relative rounded-3xl bg-white/[0.03] p-7 sm:p-9">
-              <h3 className="font-display text-2xl font-semibold text-white">Start a project</h3>
-              <p className="mt-1 text-sm text-white/50">Fill this in & send directly via WhatsApp or Email.</p>
-
-              <label htmlFor="contact-name" className="mt-7 block text-sm text-white/70">Your Name</label>
-              <input
-                id="contact-name"
-                name="name"
-                autoComplete="name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Ali Khan"
-                className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition placeholder:text-white/30 focus:border-violet-400 focus:bg-white/[0.07] focus:ring-4 focus:ring-violet-500/20"
-              />
-
-              <fieldset className="mt-5">
-                <legend className="block text-sm text-white/70">I need help with</legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                {SERVICES.map((s) => (
-                  <button
-                    type="button"
-                    key={s}
-                    aria-pressed={service === s}
-                    onClick={() => setService(s)}
-                    className={`relative rounded-full px-4 py-2 text-sm transition-colors ${
-                      service === s ? "text-white" : "border border-white/10 text-white/60 hover:text-white"
-                    }`}
-                  >
-                    {service === s && (
-                      <motion.span layoutId="svc" className="absolute inset-0 -z-10 rounded-full bg-gradient-to-r from-violet-600 to-pink-500" />
-                    )}
-                    {s}
-                  </button>
-                ))}
-                </div>
-              </fieldset>
-
-              <label htmlFor="contact-details" className="mt-5 block text-sm text-white/70">Project Details</label>
-              <textarea
-                id="contact-details"
-                name="details"
-                required
-                rows={4}
-                value={msg}
-                onChange={(e) => setMsg(e.target.value)}
-                placeholder="Tell me about your idea..."
-                className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white outline-none transition placeholder:text-white/30 focus:border-violet-400 focus:bg-white/[0.07] focus:ring-4 focus:ring-violet-500/20"
-              />
-
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                <button
-                  type="submit"
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-600/20 transition-transform active:scale-95"
-                >
-                  <AnimatePresence mode="wait" initial={false}>
-                    {feedback.startsWith("WhatsApp opened") ? (
-                      <motion.span key="ok" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} className="flex items-center gap-2">
-                        <Check className="h-5 w-5" /> Opening WhatsApp
-                      </motion.span>
-                    ) : (
-                      <motion.span key="send" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} className="flex items-center gap-2">
-                        <WhatsappIcon className="h-5 w-5" /> Send on WhatsApp
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </button>
-                <button
-                  type="button"
-                  onClick={sendEmail}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl glass px-6 py-4 font-semibold text-white transition hover:bg-white/10 active:scale-95"
-                >
-                  <Send className="h-4 w-4" /> Send Email
-                </button>
-              </div>
-              <p className="mt-3 min-h-5 text-sm text-white/70" role="status" aria-live="polite">{feedback}</p>
-            </form>
-          </Reveal>
+  return <section id="contact" className="contact-section" aria-labelledby="contact-title">
+    <div className="wrap contact-grid">
+      <div>
+        <p className="kicker">CONTACT</p>
+        <h2 id="contact-title">Let's work<br />together<span className="accent">.</span></h2>
+        <p className="contact-intro">Have a website, design or automation in mind? Tell me a little about it.</p>
+        <div className="contact-links">
+          <a href={BRAND.whatsapp} target="_blank" rel="noreferrer"><span>WhatsApp</span><strong>{BRAND.phone} ↗</strong></a>
+          <a href={`mailto:${BRAND.email}`}><span>Email</span><strong>{BRAND.email} ↗</strong></a>
+          <a href={BRAND.github} target="_blank" rel="noreferrer"><span>GitHub</span><strong>@{BRAND.githubHandle} ↗</strong></a>
+          <a href={BRAND.instagram} target="_blank" rel="noreferrer"><span>Instagram</span><strong>@{BRAND.instagramHandle} ↗</strong></a>
         </div>
+        <button className="copy-btn" type="button" onClick={copyEmail}>{copied ? "Email copied!" : "Copy email address"}</button>
       </div>
-    </section>
-  );
+      <form onSubmit={submit} className="contact-form">
+        <h3>Tell me about your project</h3>
+        <label htmlFor="contact-name">Your Name</label>
+        <input id="contact-name" name="name" autoComplete="name" required value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" />
+        <fieldset><legend>I need help with</legend><div className="pills">{SERVICES.map(s=><button type="button" key={s} aria-pressed={service===s} onClick={()=>setService(s)}>{s}</button>)}</div></fieldset>
+        <label htmlFor="contact-details">Project Details</label>
+        <textarea id="contact-details" name="details" required rows={5} value={msg} onChange={e=>setMsg(e.target.value)} placeholder="What would you like to build?" />
+        <div className="form-actions"><button type="submit" className="button primary">Send on WhatsApp <span aria-hidden="true">↗</span></button><button className="button secondary" data-method="email" type="submit">Send Email</button></div>
+        <p className="form-note">This opens WhatsApp or your email app with a draft. Nothing sends automatically.</p>
+        <p role="status" aria-live="polite" className="form-feedback">{feedback}</p>
+      </form>
+    </div>
+  </section>;
 }

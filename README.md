@@ -1,96 +1,34 @@
-<p align="center">
-  <a href="https://ryangraphix.vercel.app">
-    <img src="./assets/header.webp" alt="Ryan Graphix Designz Portfolio" width="100%" />
-  </a>
-</p>
+# Reyyan Graphix Designz — Portfolio
 
-<p align="center">
-  <img src="https://img.shields.io/badge/React-0b0b0f?style=flat-square&logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/TypeScript-0b0b0f?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Vite-0b0b0f?style=flat-square&logo=vite&logoColor=A78BFA" alt="Vite" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-0b0b0f?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Framer_Motion-0b0b0f?style=flat-square&logo=framer&logoColor=white" alt="Framer Motion" />
-</p>
-
-<p align="center">
-  <a href="https://ryangraphix.vercel.app"><b>Live site</b></a> &nbsp;·&nbsp;
-  <a href="#getting-started">Getting started</a> &nbsp;·&nbsp;
-  <a href="#deployment">Deployment</a> &nbsp;·&nbsp;
-  <a href="#accessibility-and-motion">Accessibility</a> &nbsp;·&nbsp;
-  <a href="https://github.com/reyyanking110">GitHub</a>
-</p>
-
----
-
-## Overview
-
-A responsive personal portfolio for **Syed Reyyan Abbas Rizvi**, built with React, TypeScript, Vite, Tailwind CSS, Framer Motion, and Lucide icons.
-
-The main portfolio content renders immediately beneath the introductory loader, so the page remains present in the document while the animation plays.
+Personal portfolio for Syed Reyyan Abbas Rizvi. The redesign uses React, TypeScript and Vite, with a black-and-gold brand identity, pointer-responsive CSS 3D depth and motion, a pre-rendered homepage, local optimized screenshots and direct GitHub project links.
 
 ## Projects
+| Project | Live site | Source |
+| --- | --- | --- |
+| Flappy Club | https://ryangame.vercel.app | https://github.com/reyyanking110/Ryan-s-Game |
+| Flow Prompt Assistant | https://pmp4flow.vercel.app | https://github.com/reyyanking110/Video-prompt-gent |
+| BlinkLens | https://blink-catcher.vercel.app | https://github.com/reyyanking110/blink-eye-catcher |
+| Reyyan Graphix Designz | https://ryangraphix.vercel.app | https://github.com/reyyanking110/Ryan-s-Portfolio |
 
-| Project | Link |
-|---|---|
-| Ryan Game | [ryangame.vercel.app](https://ryangame.vercel.app) |
-| PMP4Flow | [pmp4flow.vercel.app](https://pmp4flow.vercel.app) |
-| Blink Catcher | [blink-catcher.vercel.app](https://blink-catcher.vercel.app) |
-| Shia Pearl | [shiapearl.vercel.app](https://shiapearl.vercel.app) |
-| Ryan Graphix | [ryangraphix.vercel.app](https://ryangraphix.vercel.app) |
+Project previews come from the actual project pages. BlinkLens was captured with camera tracking off. The portfolio preview shows this revised design. The supplied logo, portrait and service artwork are optimized locally under public/brand. No artificial work samples have been added. Motion respects the OS reduced-motion preference and disables hover depth for touch screens.
 
-Project source repository links are intentionally omitted until verified project-specific URLs are available; the project cards link to the owner's [GitHub profile](https://github.com/reyyanking110) instead.
+## Development
+Use Node.js 20.19+ or 22.12+ and npm.
 
-## Getting started
-
-**Requirements:** Node.js 20.19+ or 22.12+ (required by Vite 7) and npm.
-
-```bash
+```sh
 npm ci
 npm run dev
+npm run typecheck
+npm test
+npm run build
+npm run preview
 ```
 
-Vite prints the local development URL after startup.
+The production build is pre-rendered to the static `dist/` directory. The React client hydrates to enable contact and navigation controls. No backend, credentials or environment variables are needed.
 
-### Scripts
+### Vercel
+Use the existing Reyyan Graphix Designz project rather than creating another domain. Framework preset: Vite; install command: `npm ci`; build command: `npm run build`; output directory: `dist`. Review the diff against the current branch before committing to avoid overwriting later changes. After deploying, confirm that the four project links, screenshots, form and navigation still work.
 
-| Command | Description |
-|---|---|
-| `npm run dev` | Start the Vite development server |
-| `npm run typecheck` | Run TypeScript without emitting files |
-| `npm test` | Run the automated contact-flow tests once |
-| `npm run build` | Build the production site in `dist/` |
-| `npm run preview` | Serve the production build locally |
+The previous source assets remain in the repository. The two YouTube URLs that returned 404 during inspection have been excluded from the new navigation pending correct handles.
 
-Run `npm run typecheck`, `npm test`, and `npm run build` before submitting changes.
-
-## Deployment
-
-The production build is a static site. On Vercel, import the repository and use the default Vite settings, or configure:
-
-| Setting | Value |
-|---|---|
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Install command | `npm ci` |
-
-No environment variables or backend services are required. The site can also be hosted on any static host that serves the generated `dist/` output. The Vite single-file plugin inlines the application assets into the built HTML document.
-
-## Content and previews
-
-Public profile links, project destinations, and channel links are maintained in `src/data.ts`. Project preview cards use their existing gradient/domain treatment rather than remote embedded sites. Add an optimized, verified screenshot as a local asset if one becomes available; do not substitute an unverified or invented image.
-
-## Accessibility and motion
-
-- The app honors the operating system's reduced-motion preference through Framer Motion's application-level configuration and a shortened loader path.
-- The contact form uses associated labels, accessible service-selection state, and live success/failure feedback.
-- Links that launch email clients remain in the current browsing context.
-
-## README artwork
-
-`assets/header.webp` and `assets/footer.webp` are rendered loops generated by `assets/source/render_banners.py` (Pillow and NumPy). Edit the script and run `python render_banners.py` to regenerate them. Fonts are Space Grotesk and JetBrains Mono under the SIL Open Font License.
-
-<p align="center">
-  <a href="https://ryangraphix.vercel.app">
-    <img src="./assets/footer.webp" alt="Designed and built by Syed Reyyan Abbas Rizvi" width="100%" />
-  </a>
-</p>
+Contact form prepares an editable WhatsApp or email draft. It does not transmit anything itself. Styling respects reduced-motion settings and keyboard focus.
