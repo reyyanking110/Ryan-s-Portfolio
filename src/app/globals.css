@@ -1,0 +1,357 @@
+@import "tailwindcss";
+
+/* Reyyan Graphix Designz — black / silver / gold design tokens (Tailwind v4). */
+@theme {
+  --color-paper: #0b0b0c;
+  --color-surface: #131313;
+  --color-raised: #1b1a18;
+  --color-ink: #f3f1ec;
+  --color-muted: #b3b1aa;
+  --color-line: #30302f;
+  --color-gold: #e7b94b;
+  --color-gold-hover: #ffe492;
+  --color-gold-ink: #15110a;
+  --color-error: #ff9d8a;
+  --color-success: #80b78d;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+
+  body.app-loading {
+    overflow: hidden;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+/* Skip link (visible only when keyboard-focused). */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 60;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--color-ink);
+  color: #111;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Intro loader (ported from the Vite site). Rendered by              */
+/* components/layout/intro-loader.tsx; dismissed by its effect.      */
+/* Keep the failsafe: the loader must never trap the page.           */
+/* ------------------------------------------------------------------ */
+
+#app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+  animation: loader-failsafe 0.6s ease 6s forwards;
+}
+
+#app-loader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(620px 320px at 50% 88%, rgba(231, 185, 75, 0.16), transparent 62%),
+    radial-gradient(820px 520px at 50% -12%, rgba(231, 185, 75, 0.09), transparent 60%);
+}
+
+#app-loader.is-done {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+
+.loader-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  transition:
+    transform 0.5s ease,
+    opacity 0.5s ease;
+}
+
+#app-loader.is-done .loader-inner {
+  transform: translateY(-16px) scale(0.97);
+  opacity: 0;
+}
+
+.loader-scene {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.loader-glow {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(231, 185, 75, 0.38), transparent 65%);
+  filter: blur(18px);
+  animation: loader-pulse 2.2s ease-in-out infinite;
+}
+
+.loader-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(231, 185, 75, 0.9) 60deg,
+    transparent 120deg,
+    rgba(231, 185, 75, 0.28) 210deg,
+    transparent 300deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  animation: loader-spin 3.4s linear infinite;
+}
+
+.loader-coin {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  animation: loader-coin 2.8s ease-in-out infinite alternate;
+  box-shadow: 0 26px 50px rgba(0, 0, 0, 0.55);
+}
+
+.loader-coin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #624923, #e6bd60 55%, #715527);
+  transform: translateZ(-7px);
+}
+
+.loader-coin img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(231, 185, 75, 0.55);
+}
+
+.loader-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  width: 98px;
+  height: 18px;
+  margin-left: -49px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.65), transparent 70%);
+  animation: loader-shadow 2.8s ease-in-out infinite alternate;
+}
+
+.loader-spark {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-gold);
+  opacity: 0;
+  animation: loader-spark 2.6s ease-in-out infinite;
+}
+
+.loader-brand {
+  display: flex;
+  justify-content: center;
+  perspective: 600px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+}
+
+.loader-letter {
+  display: inline-block;
+  opacity: 0;
+  animation: loader-letter 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 150ms);
+}
+
+.loader-letter--gold {
+  color: var(--color-gold);
+}
+
+.loader-sub {
+  font:
+    500 10px/1.4 ui-monospace,
+    monospace;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  color: #8f8a7d;
+}
+
+.loader-track {
+  position: relative;
+  width: min(240px, 62vw);
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.loader-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #8a6a25, var(--color-gold), var(--color-gold-hover));
+  transform-origin: left;
+  animation: loader-fill 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.loader-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes loader-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes loader-spin {
+  from {
+    transform: rotateX(18deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(18deg) rotateZ(360deg);
+  }
+}
+
+@keyframes loader-coin {
+  from {
+    transform: rotateY(-22deg) rotateX(5deg) translateY(-4px);
+  }
+  to {
+    transform: rotateY(22deg) rotateX(-4deg) translateY(5px);
+  }
+}
+
+@keyframes loader-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes loader-shadow {
+  from {
+    transform: scaleX(0.86);
+    opacity: 0.7;
+  }
+  to {
+    transform: scaleX(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes loader-spark {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  45% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.6;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes loader-letter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotateX(70deg);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes loader-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app-loader,
+  #app-loader *,
+  #app-loader::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .loader-letter {
+    opacity: 1;
+  }
+
+  .loader-fill {
+    transform: scaleX(1);
+  }
+}
