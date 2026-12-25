@@ -14,7 +14,7 @@
  * The file is served with `Cache-Control: no-cache` (see vercel.json)
  * so browsers always re-check for a new worker.
  */
-const CACHE_NAME = "reyyan-graphix-v1";
+const CACHE_NAME = "reyyan-graphix-v2";
 const OFFLINE_PAGE = "/index.html";
 const PRECACHE_URLS = [
   "/",
@@ -55,7 +55,8 @@ async function networkFirst(request) {
     return response;
   } catch {
     const cached = await caches.match(request, { ignoreSearch: true });
-    return cached || caches.match(OFFLINE_PAGE);
+    const offline = await caches.match(OFFLINE_PAGE);
+    return cached || offline || Response.error();
   }
 }
 
@@ -78,7 +79,7 @@ async function staleWhileRevalidate(request) {
       if (response.ok) cache.put(request, response.clone());
       return response;
     })
-    .catch(() => cached);
+    .catch(() => cached || Response.error());
   return cached || network;
 }
 

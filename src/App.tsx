@@ -98,22 +98,45 @@ export default function App() {
     loader.classList.remove("is-done");
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const minDisplayMs = reducedMotion ? 0 : 1500;
-    const exitMs = reducedMotion ? 0 : 750;
+    // Repeat views in the same tab session skip the intro entirely —
+    // a 2+ second loader on every reload feels broken, not premium.
+    let seenThisSession: boolean;
+    try {
+      seenThisSession = window.sessionStorage.getItem("rg-loader-seen") === "1";
+    } catch {
+      seenThisSession = false;
+    }
+    const instant = reducedMotion || seenThisSession;
+    const minDisplayMs = instant ? 0 : 1500;
+    const exitMs = instant ? 0 : 750;
     const safetyMs = 4000;
     const startedAt = performance.now();
 
     let cancelled = false;
+    let finished = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
+    const markSeen = () => {
+      try {
+        window.sessionStorage.setItem("rg-loader-seen", "1");
+      } catch {
+        // Storage unavailable (e.g. private mode): loader simply replays.
+      }
+    };
 
     const finish = () => {
-      if (cancelled) return;
+      if (cancelled || finished) return;
+      finished = true;
       const remaining = Math.max(0, minDisplayMs - (performance.now() - startedAt));
       timers.push(
         setTimeout(() => {
           if (cancelled) return;
-          loader.classList.add("is-done");
+          markSeen();
           document.body.classList.remove("app-loading");
+          if (instant) {
+            loader.remove();
+            return;
+          }
+          loader.classList.add("is-done");
           timers.push(setTimeout(() => loader.remove(), exitMs));
         }, remaining),
       );
@@ -126,12 +149,15 @@ export default function App() {
       finish();
     } else {
       window.addEventListener("load", finish, { once: true });
+      // Back/forward-cache restores may never re-fire load.
+      window.addEventListener("pageshow", finish, { once: true });
     }
 
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
       window.removeEventListener("load", finish);
+      window.removeEventListener("pageshow", finish);
     };
   }, []);
 
@@ -331,11 +357,7 @@ export default function App() {
                       <span aria-hidden="true" /> Live
                     </span>
                   </div>
-                  <h3>
-                    <a href={p.url} target="_blank" rel="noreferrer">
-                      {p.title}
-                    </a>
-                  </h3>
+                  <h3>{p.title}</h3>
                   <p>{p.desc}</p>
                   <div className="project-links">
                     <a href={p.url} target="_blank" rel="noreferrer">
