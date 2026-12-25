@@ -109,6 +109,7 @@ describe("PWA app shell", () => {
     expect(worker).toContain('addEventListener("fetch"');
     expect(worker).toContain("skipWaiting");
     expect(worker).toContain("staleWhileRevalidate");
+    expect(worker).toContain("Response.error()");
   });
 
   it("wires the manifest, touch icon and loader into index.html", () => {

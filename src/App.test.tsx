@@ -80,6 +80,7 @@ describe("App", () => {
 
 describe("loading screen", () => {
   it("dismisses and removes the static #app-loader once the app is ready", () => {
+    window.sessionStorage.removeItem("rg-loader-seen");
     const loader = document.createElement("div");
     loader.id = "app-loader";
     document.body.classList.add("app-loading");
@@ -105,10 +106,37 @@ describe("loading screen", () => {
         vi.advanceTimersByTime(750);
       });
       expect(document.getElementById("app-loader")).toBeNull();
+      expect(window.sessionStorage.getItem("rg-loader-seen")).toBe("1");
     } finally {
       vi.useRealTimers();
       loader.remove();
       document.body.classList.remove("app-loading");
+    }
+  });
+
+  it("skips the intro instantly on repeat views within the same session", () => {
+    window.sessionStorage.setItem("rg-loader-seen", "1");
+    const loader = document.createElement("div");
+    loader.id = "app-loader";
+    document.body.classList.add("app-loading");
+    document.body.appendChild(loader);
+    vi.useFakeTimers();
+
+    try {
+      render(<App />);
+      act(() => {
+        window.dispatchEvent(new Event("load"));
+      });
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(document.getElementById("app-loader")).toBeNull();
+      expect(document.body.classList.contains("app-loading")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      loader.remove();
+      document.body.classList.remove("app-loading");
+      window.sessionStorage.removeItem("rg-loader-seen");
     }
   });
 });

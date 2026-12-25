@@ -37,7 +37,7 @@ There is intentionally no backend and only two runtime dependencies (`react`, `r
 
 ## Loading screen & web app (PWA)
 
-**Loading screen.** A self-contained intro lives directly in `index.html` (`#app-loader` with critical inline CSS), so it paints instantly — before the JS bundle — with a 3D gold coin, orbiting halo, staggered brand letters and a progress bar. Because it sits outside `#root`, it never interferes with hydration. On mount, `src/App.tsx` dismisses it once the window has loaded (minimum 1.5 s display, 4 s safety timeout), playing a curtain exit. Users with `prefers-reduced-motion` skip straight through, and with JavaScript disabled a `<noscript>` style hides the loader entirely.
+**Loading screen.** A self-contained intro lives directly in `index.html` (`#app-loader` with critical inline CSS), so it paints instantly — before the JS bundle — with a 3D gold coin, orbiting halo, staggered brand letters and a progress bar. Because it sits outside `#root`, it never interferes with hydration. On mount, `src/App.tsx` dismisses it once the window has loaded (minimum 1.5 s display, 4 s safety timeout), playing a curtain exit. Repeat views within the same tab session skip the intro instantly, users with `prefers-reduced-motion` skip straight through, a CSS failsafe hides the loader after 6 s even if the JS bundle fails, and with JavaScript disabled a `<noscript>` style hides it entirely.
 
 **Installable web app.** The site is an installable PWA:
 
