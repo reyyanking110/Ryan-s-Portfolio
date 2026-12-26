@@ -1,9 +1,8 @@
 name: debug-assets
 
-# TEMPORARY diagnostic workflow: loads production in headless Chrome
-# (desktop + throttled mobile), samples the intro loader over time,
-# captures screenshots + console/network errors, and publishes results
-# as GitHub issues (the sandbox cannot read run logs or artifacts).
+# TEMPORARY diagnostic workflow: loads production with proper device
+# emulation (iPhone 14), samples the intro loader, captures screenshots
+# + console/network errors, publishes results as GitHub issues.
 # Delete this file and the issues after diagnosis.
 
 on:
@@ -22,17 +21,16 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Browser probe (desktop + mobile) with screenshots
+      - name: iPhone-emulation probe with screenshots
         run: |
           set +e
           mkdir -p "$RUNNER_TEMP/probe" /tmp/shots && cd "$RUNNER_TEMP/probe"
           npm init -y >/dev/null 2>&1
           npm i puppeteer-core@23 >/dev/null 2>&1
           cat > probe.mjs <<'EOF'
-          import puppeteer from "puppeteer-core";
+          import puppeteer, { KnownDevices } from "puppeteer-core";
           import fs from "node:fs";
           const BASE = "https://ryangraphix.vercel.app";
-          const REPORT = "/tmp/browser-report.txt";
           const lines = [];
           const log = (s) => { lines.push(s); console.log(s); };
           const browser = await puppeteer.launch({
@@ -40,74 +38,54 @@ jobs:
             headless: "new",
             args: ["--no-sandbox", "--disable-dev-shm-usage"],
           });
-
-          async function newPage(label) {
-            const page = await browser.newPage();
-            page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") log(`[${label}] CONSOLE[${m.type()}] ${m.text()}`); });
-            page.on("pageerror", (e) => log(`[${label}] PAGEERROR ${e.stack || e.message}`));
-            page.on("requestfailed", (r) => log(`[${label}] REQFAIL ${r.method()} ${r.url()} :: ${r.failure()?.errorText}`));
-            page.on("response", (r) => { if (r.status() >= 400) log(`[${label}] HTTP${r.status()} ${r.url()}`); });
-            return page;
+          const page = await browser.newPage();
+          page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") log(`CONSOLE[${m.type()}] ${m.text()}`); });
+          page.on("pageerror", (e) => log(`PAGEERROR ${e.stack || e.message}`));
+          page.on("requestfailed", (r) => log(`REQFAIL ${r.method()} ${r.url()} :: ${r.failure()?.errorText}`));
+          page.on("response", (r) => { if (r.status() >= 400) log(`HTTP${r.status()} ${r.url()}`); });
+          const device = KnownDevices["iPhone 14"];
+          await page.emulate(device);
+          log("emulated: " + JSON.stringify({ ua: device.userAgent.slice(0, 60), vp: device.viewport }));
+          try { await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }); } catch (e) { log("GOTO_ERROR " + e.message); }
+          const shot = async (name) => {
+            try {
+              await page.screenshot({ path: `/tmp/shots/${name}.jpg`, type: "jpeg", quality: 35, clip: { x: 0, y: 0, width: 390, height: 844, scale: 0.6 } });
+              log("shot ok " + name);
+            } catch (e) { log("shot FAIL " + name + " " + e.message); }
+          };
+          for (let t = 0; t <= 9; t++) {
+            const s = await page.evaluate(() => {
+              const loader = document.getElementById("app-loader");
+              const cs = loader ? getComputedStyle(loader) : null;
+              return {
+                innerW: window.innerWidth,
+                loader: !!loader,
+                opacity: cs?.opacity ?? "-",
+                visibility: cs?.visibility ?? "-",
+                bodyClass: document.body.className.slice(0, 50),
+              };
+            }).catch((e) => ({ err: e.message }));
+            log(`t=${t}s ${JSON.stringify(s)}`);
+            if (t === 2) await shot("iphone-t2s");
+            if (t < 9) await new Promise((r) => setTimeout(r, 1000));
           }
-
-          async function sampleLoader(page, label, seconds) {
-            for (let t = 0; t <= seconds; t++) {
-              const s = await page.evaluate(() => {
-                const loader = document.getElementById("app-loader");
-                const cs = loader ? getComputedStyle(loader) : null;
-                return {
-                  loader: !!loader,
-                  opacity: cs?.opacity ?? "-",
-                  visibility: cs?.visibility ?? "-",
-                  bodyClass: document.body.className.slice(0, 60),
-                };
-              }).catch((e) => ({ err: e.message }));
-              log(`[${label}] t=${t}s ${JSON.stringify(s)}`);
-              if (t < seconds) await new Promise((r) => setTimeout(r, 1000));
-            }
-          }
-
-          // --- Desktop session ---
-          log("=== DESKTOP 1280x800 ===");
-          const desk = await newPage("desk");
-          await desk.setViewport({ width: 1280, height: 800 });
-          try { await desk.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }); } catch (e) { log("[desk] GOTO_ERROR " + e.message); }
-          await sampleLoader(desk, "desk", 8);
-          await desk.screenshot({ path: "/tmp/shots/desk-after8s.jpg", type: "jpeg", quality: 35 });
-          await desk.close();
-
-          // --- Mobile session, Slow 4G throttling ---
-          log("=== MOBILE 390x844 + Slow 4G ===");
-          const mob = await newPage("mob");
-          await mob.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-          await mob.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1");
-          try {
-            const cdp = await mob.target().createCDPSession();
-            await cdp.send("Network.enable");
-            await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8, connectionType: "cellular4g" });
-          } catch (e) { log("[mob] throttle failed: " + e.message); }
-          try { await mob.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 }); } catch (e) { log("[mob] GOTO_ERROR " + e.message); }
-          await mob.screenshot({ path: "/tmp/shots/mob-early.jpg", type: "jpeg", quality: 35 });
-          await sampleLoader(mob, "mob", 12);
-          const minfo = await mob.evaluate(() => ({
+          const info = await page.evaluate(() => ({
             h1: document.querySelector("h1")?.textContent?.trim(),
-            bodyOverflow: getComputedStyle(document.body).overflow,
+            navLinksVisible: [...document.querySelectorAll("header a")].map((a) => a.textContent.trim()).slice(0, 6),
             scrollH: document.documentElement.scrollHeight,
             innerTextStart: document.body.innerText.trim().slice(0, 120),
           })).catch((e) => ({ err: e.message }));
-          log("[mob] final " + JSON.stringify(minfo));
-          await mob.screenshot({ path: "/tmp/shots/mob-after12s.jpg", type: "jpeg", quality: 35 });
-          await mob.close();
-
+          log("final " + JSON.stringify(info));
+          await shot("iphone-t9s");
           await browser.close();
-          fs.writeFileSync(REPORT, lines.join("\n"));
+          fs.writeFileSync("/tmp/browser-report.txt", lines.join("\n"));
           EOF
           node probe.mjs 2>&1 | tee /tmp/browser-report.txt
           ls -la /tmp/shots/
       - name: Publish report + screenshots as issues
         run: |
           gh issue create --repo "${{ github.repository }}" \
-            --title "TEMP browser probe v2 (run ${{ github.run_id }})" \
+            --title "TEMP iphone probe (run ${{ github.run_id }})" \
             --body-file /tmp/browser-report.txt
           python3 - <<'PYEOF'
           import base64, glob, os
