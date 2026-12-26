@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ryangraphix.vercel.app"),
   title: {
     default: "Reyyan Abbas | Web Developer & Designer | Reyyan Graphix",
     template: "%s | Reyyan Graphix",

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: { absolute: "Reyyan Graphix Designz | Graphic & Web Designer in Pakistan" },
   description:
     "Syed Reyyan Abbas Rizvi — graphic & web designer and developer crafting websites, browser tools and brand identities from Pakistan.",
+  alternates: { canonical: "/" },
 };
 
 const CHANNEL = {
@@ -20,6 +21,32 @@ const CHANNEL = {
   url: "https://youtube.com/@voiceofshahnazabidi",
   desc: "Alongside web projects, I work on content, thumbnails and channel branding for soulful recitations and heartfelt content.",
 } as const;
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://ryangraphix.vercel.app/#person",
+      name: BRAND.owner,
+      alternateName: BRAND.name,
+      jobTitle: "Graphic & Web Designer / Developer",
+      url: "https://ryangraphix.vercel.app/",
+      email: `mailto:${BRAND.email}`,
+      telephone: BRAND.phone,
+      address: { "@type": "PostalAddress", addressCountry: "PK" },
+      sameAs: [BRAND.github, BRAND.instagram, CHANNEL.url],
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://ryangraphix.vercel.app/#website",
+      url: "https://ryangraphix.vercel.app/",
+      name: BRAND.name,
+      publisher: { "@id": "https://ryangraphix.vercel.app/#person" },
+      inLanguage: "en",
+    },
+  ],
+};
 
 const sectionWrap = "mx-auto w-[min(1120px,calc(100%-2rem))] border-t border-line py-16 sm:py-20";
 
@@ -364,6 +391,11 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
     </>
   );
 }

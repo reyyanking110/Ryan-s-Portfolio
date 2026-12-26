@@ -85,12 +85,7 @@ export function IntroLoader() {
   if (gone) return null;
 
   return (
-    <div
-      id="app-loader"
-      role="status"
-      aria-label="Loading Reyyan Graphix Designz"
-      className={cn(done && "is-done")}
-    >
+    <div id="app-loader" role="status" aria-label="Loading" className={cn(done && "is-done")}>
       <div className="loader-inner">
         <div className="loader-scene" aria-hidden="true">
           <span className="loader-glow" />
@@ -137,7 +132,6 @@ export function IntroLoader() {
         <div className="loader-track" aria-hidden="true">
           <span className="loader-fill" />
         </div>
-        <span className="loader-sr">Loading Reyyan Graphix Designz…</span>
       </div>
     </div>
   );

@@ -62,22 +62,6 @@ const FALLBACK_PROJECTS: Project[] = [
     created_at: FALLBACK_TIMESTAMP,
     updated_at: FALLBACK_TIMESTAMP,
   },
-  {
-    id: "seed-reyyan-graphix-designz",
-    slug: "reyyan-graphix-designz",
-    title: "Reyyan Graphix Designz",
-    category: "PERSONAL PORTFOLIO",
-    description:
-      "My own portfolio, bringing development projects, services and contact information together in one place.",
-    image_url: "/previews/portfolio.webp",
-    image_alt: "The redesigned Reyyan Graphix portfolio homepage with its clean layout",
-    link_url: "https://ryangraphix.vercel.app",
-    repo_url: "https://github.com/reyyanking110/Ryan-s-Portfolio",
-    sort_order: 3,
-    published: true,
-    created_at: FALLBACK_TIMESTAMP,
-    updated_at: FALLBACK_TIMESTAMP,
-  },
 ];
 
 /** Published projects for the public site (RLS also enforces this). */
