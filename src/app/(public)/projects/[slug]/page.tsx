@@ -4,8 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { getProjectBySlug } from "@/lib/data/projects";
+import { getProjectBySlug, getPublishedProjects } from "@/lib/data/projects";
 import { cn } from "@/lib/utils";
+
+/** Prerender every published project (ISR hourly): complete HTML, no JS needed. */
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  const projects = await getPublishedProjects();
+  return projects.map((project) => ({ slug: project.slug }));
+}
 
 export async function generateMetadata({
   params,

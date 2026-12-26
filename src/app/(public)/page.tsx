@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { ContactForm } from "@/components/features/contact-form";
 import { buttonVariants } from "@/components/ui/button";
-import { getCurrentProfile } from "@/lib/auth";
 import { BRAND } from "@/lib/content";
 import { getPublishedProjects } from "@/lib/data/projects";
 import { getActiveServices } from "@/lib/data/services";
@@ -24,12 +23,17 @@ const CHANNEL = {
 
 const sectionWrap = "mx-auto w-[min(1120px,calc(100%-2rem))] border-t border-line py-16 sm:py-20";
 
+/**
+ * Fully static (ISR): every data source is a cookieless public query,
+ * so the complete page prerenders to plain HTML that renders instantly
+ * with or without JavaScript — no Suspense holes streamed via inline
+ * scripts. Regenerated hourly so admin edits appear without redeploy.
+ * Signed-in identity is resolved by /api/inquiries at submit time.
+ */
+export const revalidate = 3600;
+
 export default async function HomePage() {
-  const [projects, services, { user, profile }] = await Promise.all([
-    getPublishedProjects(),
-    getActiveServices(),
-    getCurrentProfile(),
-  ]);
+  const [projects, services] = await Promise.all([getPublishedProjects(), getActiveServices()]);
 
   return (
     <>
@@ -356,14 +360,7 @@ export default async function HomePage() {
           </div>
 
           <div className="rounded-2xl border border-line bg-surface p-5 sm:p-7 lg:col-span-3">
-            <ContactForm
-              services={services}
-              user={
-                user
-                  ? { displayName: profile?.display_name ?? null, email: user.email ?? "" }
-                  : null
-              }
-            />
+            <ContactForm services={services} user={null} />
           </div>
         </div>
       </section>

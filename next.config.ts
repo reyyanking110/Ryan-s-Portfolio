@@ -14,8 +14,12 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // NOTE: cacheComponents/PPR intentionally OFF. With PPR, page content
+  // sits in dynamic holes streamed to the browser via inline scripts —
+  // visitors whose JavaScript is slow, blocked, or outdated see only
+  // loading skeletons forever. Classic static/ISR rendering (via
+  // route-segment `revalidate`) ships complete HTML for public pages,
+  // which renders correctly with or without JavaScript.
   images: {
     // Admin-entered project images may be hosted anywhere (seeded images are local).
     remotePatterns: [{ protocol: "https", hostname: "**" }],

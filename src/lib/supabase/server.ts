@@ -35,6 +35,28 @@ export async function createClient() {
 }
 
 /**
+ * Cookieless anon client for PUBLIC reads (homepage, project pages).
+ * Uses the publishable key (RLS enforces visibility) and deliberately
+ * avoids cookies(), so public pages contain no dynamic APIs and can be
+ * fully static/ISR: their HTML arrives complete with no JS-streamed
+ * Suspense holes, rendering correctly even when JavaScript is slow,
+ * blocked, or unsupported. The 5s fetch timeout guarantees the seed
+ * fallback engages instead of hanging when Supabase is unreachable.
+ */
+export function createPublicClient() {
+  return createSupabaseClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: {
+        fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(5000) }),
+      },
+    },
+  );
+}
+
+/**
  * Service-role client. Bypasses RLS — server-only, never import into
  * Client Components. Used for trusted system operations (health checks).
  */

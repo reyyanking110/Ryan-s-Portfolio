@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createPublicClient } from "@/lib/supabase/server";
 import type { Tables, TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
 
 export type Service = Tables<"services">;
@@ -41,7 +41,7 @@ const FALLBACK_SERVICES: Service[] = [
 ];
 
 export async function getActiveServices(): Promise<Service[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("services")
     .select("*")

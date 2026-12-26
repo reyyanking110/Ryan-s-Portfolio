@@ -52,6 +52,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className="h-full">
       <body className="app-loading flex min-h-full flex-col bg-paper font-sans text-ink antialiased">
         <IntroLoader />
+        {/* No-JS visitors skip the loader instantly (content is SSR/static). */}
+        <noscript>
+          <style>{`#app-loader { display: none !important; }`}</style>
+        </noscript>
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

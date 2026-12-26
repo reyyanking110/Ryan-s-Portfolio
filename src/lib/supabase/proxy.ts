@@ -30,9 +30,14 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Fast path for signed-out visitors (the overwhelming majority): with
+  // no Supabase auth cookie there is no session to validate, so skip
+  // the Auth API network call entirely. Anonymous page loads then
+  // never wait on Supabase before the proxy can pass them through.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.includes("-auth-token"));
+  const user = hasAuthCookie ? (await supabase.auth.getUser()).data.user : null;
 
   return { supabase, supabaseResponse, user };
 }
