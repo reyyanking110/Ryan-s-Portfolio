@@ -1,9 +1,9 @@
 name: debug-assets
 
-# TEMPORARY diagnostic workflow: probes the production deployment the way a
-# browser would (homepage HTML -> referenced CSS/JS assets -> HTTP status)
-# and publishes the results as a GitHub issue (sandbox cannot read run logs).
-# Delete this file and the issue after diagnosis.
+# TEMPORARY diagnostic workflow: loads production in headless Chrome the way
+# a real browser would, captures console/page/network errors, and publishes
+# the results as a GitHub issue (the sandbox cannot read run logs).
+# Delete this file and the issues after diagnosis.
 
 on:
   push:
@@ -17,41 +17,70 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Probe production assets
+      - name: Browser probe of production
         run: |
           set +e
-          OUT=/tmp/probe-out.txt
-          : > "$OUT"
-          BASE="https://ryangraphix.vercel.app"
-          {
-            echo "=== homepage ==="
-            curl -s -o /tmp/home.html -w "GET / -> %{http_code} %{size_download} bytes\n" "$BASE/"
-            echo "--- asset refs in homepage HTML ---"
-            grep -oE '(src|href)="[^"]+"' /tmp/home.html | grep -E '_next/static' | sort -u | head -40
-            echo "--- probing every referenced asset ---"
-            for u in $(grep -oE '/_next/static/[^"]+' /tmp/home.html | sort -u); do
-              code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE$u")
-              echo "$code $u"
-            done
-            echo "--- _next/image optimizer ---"
-            curl -s -o /dev/null -w "GET /_next/image -> %{http_code}\n" "$BASE/_next/image?url=%2Fbrand%2Fportrait.webp&w=828&q=75"
-            echo "--- css content sanity (first asset) ---"
-            css=$(grep -oE '/_next/static/css/[^"]+' /tmp/home.html | head -1)
-            echo "css=$css"
-            [ -n "$css" ] && curl -s "$BASE$css" | head -c 300
-            echo ""
-            echo "--- response headers for homepage ---"
-            curl -sI "$BASE/" | head -20
-            echo "--- response headers for css asset ---"
-            [ -n "$css" ] && curl -sI "$BASE$css" | head -20
-          } >> "$OUT" 2>&1
-          cat "$OUT"
+          mkdir -p "$RUNNER_TEMP/probe" && cd "$RUNNER_TEMP/probe"
+          npm init -y >/dev/null 2>&1
+          npm i puppeteer-core@23 >/dev/null 2>&1
+          cat > probe.mjs <<'EOF'
+          import puppeteer from "puppeteer-core";
+          const BASE = "https://ryangraphix.vercel.app";
+          const exe = ["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium-browser","/usr/bin/chromium"].find((p)=>{try{return !!p;}catch{return false;}});
+          const browser = await puppeteer.launch({
+            executablePath: exe || undefined,
+            headless: "new",
+            args: ["--no-sandbox","--disable-dev-shm-usage"],
+          });
+          const page = await browser.newPage();
+          await page.setViewport({ width: 1280, height: 800 });
+          const lines = [];
+          const log = (s) => { lines.push(s); console.log(s); };
+          page.on("console", (m) => log(`CONSOLE[${m.type()}] ${m.text()}`));
+          page.on("pageerror", (e) => log(`PAGEERROR ${e.stack || e.message}`));
+          page.on("requestfailed", (r) => log(`REQFAIL ${r.method()} ${r.url()} :: ${r.failure()?.errorText}`));
+          page.on("response", (r) => { if (r.status() >= 400) log(`HTTP${r.status()} ${r.url()}`); });
+          try {
+            await page.goto(BASE + "/", { waitUntil: "networkidle2", timeout: 45000 });
+          } catch (e) {
+            log("GOTO_ERROR " + e.message);
+          }
+          log("--- waiting 8s for hydration/loader ---");
+          await new Promise((r) => setTimeout(r, 8000));
+          const info = await page.evaluate(async () => {
+            const loader = document.getElementById("app-loader");
+            const cs = loader ? getComputedStyle(loader) : null;
+            let swRegs = "n/a";
+            try {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              swRegs = regs.map((r) => r.scope + " state=" + (r.active?.state || r.installing?.state || r.waiting?.state || "?")).join("; ") || "(none)";
+            } catch (e) { swRegs = "ERR " + e.message; }
+            return {
+              title: document.title,
+              bodyClass: document.body.className,
+              loaderPresent: !!loader,
+              loaderOpacity: cs?.opacity,
+              loaderVisibility: cs?.visibility,
+              loaderDisplay: cs?.display,
+              h1: document.querySelector("h1")?.textContent?.trim(),
+              bodyTextStart: document.body.innerText.trim().slice(0, 160),
+              scrollH: document.documentElement.scrollHeight,
+              swRegs,
+            };
+          }).catch((e) => ({ evaluateError: e.message }));
+          log("--- DOM state after 8s ---");
+          log(JSON.stringify(info, null, 2));
+          await browser.close();
+          const fs = await import("node:fs");
+          fs.writeFileSync(process.env.OUTFILE || "/tmp/browser-probe.txt", lines.join("\n"));
+          EOF
+          node probe.mjs 2>&1 | tee /tmp/browser-probe.txt
       - name: Publish probe results as issue
         run: |
           gh issue create --repo "${{ github.repository }}" \
-            --title "TEMP production probe results (run ${{ github.run_id }})" \
-            --body-file /tmp/probe-out.txt
+            --title "TEMP browser probe results (run ${{ github.run_id }})" \
+            --body-file /tmp/browser-probe.txt
