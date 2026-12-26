@@ -9,10 +9,15 @@ const BRAND_WORD = "REYYAN GRAPHIX";
 
 /**
  * First-visit intro overlay. Rendered on the server (visible in the
- * initial HTML, before hydration) and dismissed by the effect below:
- * on window load after a minimum display time, sooner on repeat
- * views within the tab session, instantly for reduced-motion users.
- * The CSS failsafe in globals.css hides it after 6s regardless.
+ * initial HTML, before hydration) and dismissed by the effect below
+ * as soon as the app has hydrated, after a short minimum display
+ * time. It deliberately does NOT wait for the window "load" event:
+ * on slow connections that can take many seconds (every image),
+ * which left visitors staring at a black screen. Repeat views
+ * within the tab session and reduced-motion users skip it instantly.
+ * The CSS failsafe in globals.css hides it after 3.5s regardless,
+ * and the page behind it is never scroll-locked, so slow or dead
+ * JavaScript can never trap the visitor.
  */
 export function IntroLoader() {
   const [done, setDone] = useState(false);
@@ -27,9 +32,9 @@ export function IntroLoader() {
       seenThisSession = false;
     }
     const instant = reducedMotion || seenThisSession;
-    const minDisplayMs = instant ? 0 : 1500;
-    const exitMs = instant ? 0 : 750;
-    const safetyMs = 4000;
+    const minDisplayMs = instant ? 0 : 1000;
+    const exitMs = instant ? 0 : 600;
+    const safetyMs = 2500;
     const startedAt = performance.now();
 
     let cancelled = false;
@@ -65,19 +70,15 @@ export function IntroLoader() {
       );
     };
 
+    // Dismiss as soon as hydrated + minimum display have elapsed
+    // (finish() applies the remaining wait itself); the 2.5s timer
+    // is a backstop in case anything above ever stalls.
+    finish();
     timers.push(setTimeout(finish, safetyMs));
-    if (document.readyState === "complete") {
-      finish();
-    } else {
-      window.addEventListener("load", finish, { once: true });
-      window.addEventListener("pageshow", finish, { once: true });
-    }
 
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
-      window.removeEventListener("load", finish);
-      window.removeEventListener("pageshow", finish);
     };
   }, []);
 
