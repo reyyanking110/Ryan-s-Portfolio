@@ -66,7 +66,7 @@ jobs:
               };
             }).catch((e) => ({ err: e.message }));
             log(`t=${t}s ${JSON.stringify(s)}`);
-            if (t === 2) await shot("iphone-t2s");
+            
             if (t < 9) await new Promise((r) => setTimeout(r, 1000));
           }
           const info = await page.evaluate(() => ({
@@ -96,8 +96,11 @@ jobs:
               open(f'/tmp/shots/{name}.txt', 'w').write(body)
               print(name, len(b64))
           PYEOF
+          sleep 20
           for f in /tmp/shots/*.jpg.txt; do
             gh issue create --repo "${{ github.repository }}" \
               --title "TEMP screenshot $(basename "$f" .jpg.txt) run ${{ github.run_id }}" \
-              --body-file "$f"
+              --body-file "$f" || { sleep 45; gh issue create --repo "${{ github.repository }}" \
+              --title "TEMP screenshot $(basename "$f" .jpg.txt) run ${{ github.run_id }}" \
+              --body-file "$f"; }
           done
