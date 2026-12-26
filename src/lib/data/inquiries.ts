@@ -11,16 +11,20 @@ export type InquiryStatus = Database["public"]["Enums"]["inquiry_status"];
  * Create an inquiry. Guest submissions pass user_id=null with name+email;
  * signed-in users pass their id. RLS + DB check enforce the rules; the
  * status is always forced to 'new' by policy.
+ *
+ * IMPORTANT: no `.select()` (RETURNING) on the insert. Guests use the
+ * anon role, which intentionally has no SELECT policy on inquiries —
+ * PostgreSQL requires returned rows to pass SELECT policies too, so
+ * INSERT...RETURNING fails with 42501 for every guest submission
+ * (verified live against the database). The id is generated here so
+ * the caller still receives it without reading the row back.
  */
-export async function createInquiry(input: InquiryInsert): Promise<Inquiry> {
+export async function createInquiry(input: InquiryInsert): Promise<{ id: string }> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("inquiries")
-    .insert({ ...input, status: "new" })
-    .select()
-    .single();
+  const id = crypto.randomUUID();
+  const { error } = await supabase.from("inquiries").insert({ ...input, id, status: "new" });
   if (error) throw new Error(error.message);
-  return data;
+  return { id };
 }
 
 /** The signed-in client's own inquiries, newest first. */
