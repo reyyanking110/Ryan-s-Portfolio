@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { PROJECT_TECH } from "@/lib/content";
 import { getProjectBySlug, getPublishedProjects } from "@/lib/data/projects";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +24,27 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) return { title: "Project not found" };
+  const url = `https://ryangraphix.vercel.app/projects/${slug}`;
+  const images = project.image_url
+    ? [{ url: project.image_url, alt: project.image_alt ?? project.title }]
+    : undefined;
   return {
     title: project.title,
     description: project.description ?? undefined,
-    openGraph: project.image_url ? { images: [project.image_url] } : undefined,
+    alternates: { canonical: `/projects/${slug}` },
+    openGraph: {
+      title: project.title,
+      description: project.description ?? undefined,
+      url,
+      type: "website",
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.title,
+      description: project.description ?? undefined,
+      images: project.image_url ? [project.image_url] : undefined,
+    },
   };
 }
 
@@ -34,6 +52,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) notFound();
+  const tech: readonly string[] = PROJECT_TECH[slug] ?? [];
 
   return (
     <article className="mx-auto w-[min(1120px,calc(100%-2rem))] py-12 sm:py-16">
@@ -71,6 +90,22 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         <p className="mt-8 max-w-3xl text-lg leading-relaxed whitespace-pre-wrap text-ink/90">
           {project.description}
         </p>
+      ) : null}
+
+      {tech.length > 0 ? (
+        <div className="mt-8">
+          <h2 className="font-mono text-xs tracking-[0.2em] text-gold uppercase">Built with</h2>
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Technologies used">
+            {tech.map((item) => (
+              <li
+                key={item}
+                className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-xs font-medium text-muted"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       <div className="mt-8 flex flex-wrap gap-3">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { LoginForm } from "@/components/features/auth-forms";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: "Log in",
   description: "Log in to track your Reyyan Graphix project inquiries.",
 };

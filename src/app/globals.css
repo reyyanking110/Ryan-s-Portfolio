@@ -245,15 +245,6 @@
   animation: loader-fill 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.loader-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 @keyframes loader-failsafe {
   to {
     opacity: 0;

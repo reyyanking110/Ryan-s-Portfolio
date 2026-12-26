@@ -51,6 +51,14 @@ export function Footer() {
             GitHub ↗
           </a>
           <a
+            href={BRAND.whatsapp}
+            target="_blank"
+            rel="noreferrer"
+            className="text-muted transition-colors hover:text-gold-hover"
+          >
+            WhatsApp ↗
+          </a>
+          <a
             href={BRAND.instagram}
             target="_blank"
             rel="noreferrer"

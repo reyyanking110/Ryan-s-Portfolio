@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: true },
   title: "Offline",
   description: "You are offline. Previously visited pages may still be available.",
 };

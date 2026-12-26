@@ -14,6 +14,19 @@ export const BRAND = {
   phone: "+92 323 9548457",
 } as const;
 
+export const SITE_URL = "https://ryangraphix.vercel.app";
+
+/**
+ * Technologies per project slug, sourced from each GitHub repo's
+ * language data (plus MediaPipe for BlinkLens, per its own project
+ * description). Only factual entries — extend when repos change.
+ */
+export const PROJECT_TECH: Record<string, readonly string[]> = {
+  "flappy-club": ["TypeScript", "HTML", "CSS"],
+  "flow-prompt-assistant": ["TypeScript", "HTML", "CSS"],
+  blinklens: ["TypeScript", "HTML", "CSS", "MediaPipe"],
+};
+
 export const NAV_LINKS = [
   { label: "Work", href: "/#work" },
   { label: "About", href: "/#about" },
