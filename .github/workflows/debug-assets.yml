@@ -1,0 +1,201 @@
+name: debug-assets
+
+# TEMPORARY deep-diagnostic workflow. Probes production under conditions a
+# fresh fast desktop Chrome does not cover:
+#   A. production CSS/HTML content greps (loader failsafe present?)
+#   B. JavaScript DISabled -> does the CSS failsafe reveal the page?
+#   C. repeat visits under an active service worker + in-app navigation
+#   D. Slow 3G + 4x CPU throttle (low-end phone) -> loader timing
+#   E. WebKit engine (Safari) -> errors / loader behaviour
+#   F. /login and /projects/flappy-club fresh loads
+# Publishes one text report issue (+1 screenshot issue). Delete after use.
+
+on:
+  push:
+    branches: [arena/bb32798d-ryan-s-portfolio]
+    paths:
+      - .github/workflows/debug-assets.yml
+
+permissions:
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Deep probe of production
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/probe" /tmp/shots && cd "$RUNNER_TEMP/probe"
+          npm init -y >/dev/null 2>&1
+          npm i puppeteer-core@23 playwright >/dev/null 2>&1
+          npx playwright install webkit >/tmp/webkit-install.log 2>&1; echo "webkit install exit=$?" >> /tmp/browser-report.txt
+          cat > probe.mjs <<'EOF'
+          import puppeteer from "puppeteer-core";
+          import fs from "node:fs";
+          const BASE = "https://ryangraphix.vercel.app";
+          const R = [];
+          const log = (s) => { R.push(s); console.log(s); fs.writeFileSync("/tmp/browser-report.txt", R.join("\n")); };
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+          async function loaderState(page) {
+            return page.evaluate(() => {
+              const el = document.getElementById("app-loader");
+              if (!el) return { present: false };
+              const cs = getComputedStyle(el);
+              return { present: true, opacity: cs.opacity, visibility: cs.visibility, display: cs.display, animName: cs.animationName, animDelay: cs.animationDelay, animFill: cs.animationFillMode };
+            }).catch((e) => ({ err: e.message }));
+          }
+          async function waitLoaderGone(page, maxSec, label) {
+            for (let t = 0; t <= maxSec; t++) {
+              const s = await loaderState(page);
+              const gone = s.present === false || s.opacity === "0" || s.visibility === "hidden";
+              log(`[${label}] t=${t}s loader=${JSON.stringify(s)}`);
+              if (gone) return t;
+              await sleep(1000);
+            }
+            return -1;
+          }
+          function wire(page, label) {
+            page.on("console", (m) => { if (m.type() === "error") log(`[${label}] CONSOLE-ERR ${m.text()}`); });
+            page.on("pageerror", (e) => log(`[${label}] PAGEERROR ${(e.stack || e.message || "").split("\n").slice(0, 4).join(" | ")}`));
+            page.on("requestfailed", (r) => log(`[${label}] REQFAIL ${r.url().slice(0, 110)} :: ${r.failure()?.errorText}`));
+            page.on("response", (r) => { if (r.status() >= 400) log(`[${label}] HTTP${r.status()} ${r.url().slice(0, 110)}`); });
+          }
+
+          const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+
+          // ---------- B: JavaScript disabled ----------
+          try {
+            log("=== B: JS DISABLED ===");
+            const ctx = await browser.createBrowserContext();
+            const page = await ctx.newPage();
+            wire(page, "nojs");
+            await page.setJavaScriptEnabled(false);
+            await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => log("[nojs] GOTO " + e.message));
+            const goneAt = await waitLoaderGone(page, 12, "nojs");
+            log(`[nojs] loader gone at t=${goneAt}s`);
+            const txt = await page.evaluate(() => document.body.innerText.trim().slice(0, 120)).catch((e) => "ERR " + e.message);
+            log("[nojs] bodyText=" + JSON.stringify(txt));
+            await page.screenshot({ path: "/tmp/shots/nojs.jpg", type: "jpeg", quality: 35 }).catch((e) => log("[nojs] shot fail " + e.message));
+            await ctx.close();
+          } catch (e) { log("[nojs] SCENARIO FAIL " + e.message); }
+
+          // ---------- C: repeat visits + SW + client navigation ----------
+          try {
+            log("=== C: REPEAT VISITS (SW) + NAVIGATION ===");
+            const ctx = await browser.createBrowserContext();
+            const page = await ctx.newPage();
+            wire(page, "rep");
+            await page.goto(BASE + "/", { waitUntil: "networkidle2", timeout: 60000 }).catch((e) => log("[rep] goto1 " + e.message));
+            await sleep(3000); // let SW activate
+            const sw = await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistrations(); return r.map((x) => x.active?.state || x.installing?.state || x.waiting?.state || "?").join(","); }).catch((e) => "ERR " + e.message);
+            log("[rep] SW after visit1: " + sw);
+            for (const n of [2, 3]) {
+              await page.reload({ waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => log(`[rep] reload${n} ` + e.message));
+              const g = await waitLoaderGone(page, 8, `rep${n}`);
+              log(`[rep] visit${n} loader gone t=${g}s`);
+            }
+            const clicked = await page.evaluate(() => { const a = document.querySelector('a[href="/projects/flappy-club"]'); if (a) { a.click(); return true; } return false; }).catch(() => false);
+            log("[rep] clicked project link=" + clicked);
+            await sleep(3000);
+            const cur = await page.evaluate(() => ({ url: location.href, h1: document.querySelector("h1")?.textContent?.trim() })).catch((e) => ({ err: e.message }));
+            log("[rep] after nav: " + JSON.stringify(cur));
+            await ctx.close();
+          } catch (e) { log("[rep] SCENARIO FAIL " + e.message); }
+
+          // ---------- D: Slow 3G + CPU throttle ----------
+          try {
+            log("=== D: SLOW 3G + 4x CPU (mobile) ===");
+            const ctx = await browser.createBrowserContext();
+            const page = await ctx.newPage();
+            wire(page, "slow");
+            await page.emulate({ viewport: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, userAgent: "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36" });
+            try {
+              const cdp = await page.target().createCDPSession();
+              await cdp.send("Network.enable");
+              await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8, connectionType: "cellular3g" });
+              await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+            } catch (e) { log("[slow] throttle setup failed: " + e.message); }
+            const t0 = Date.now();
+            await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 90000 }).catch((e) => log("[slow] GOTO " + e.message));
+            log(`[slow] domcontentloaded/return at ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+            const g = await waitLoaderGone(page, 30, "slow");
+            log(`[slow] loader gone t=${g}s (total ~${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+            await page.screenshot({ path: "/tmp/shots/slow.jpg", type: "jpeg", quality: 35 }).catch(() => {});
+            await ctx.close();
+          } catch (e) { log("[slow] SCENARIO FAIL " + e.message); }
+
+          // ---------- F: other routes fresh ----------
+          try {
+            log("=== F: ROUTES ===");
+            for (const path of ["/login", "/projects/flappy-club"]) {
+              const ctx = await browser.createBrowserContext();
+              const page = await ctx.newPage();
+              wire(page, "route");
+              await page.goto(BASE + path, { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => log(`[route] ${path} GOTO ` + e.message));
+              const g = await waitLoaderGone(page, 8, "route" + path);
+              const st = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent?.trim(), title: document.title })).catch(() => ({}));
+              log(`[route] ${path} loaderGone=${g}s state=${JSON.stringify(st)}`);
+              await ctx.close();
+            }
+          } catch (e) { log("[route] SCENARIO FAIL " + e.message); }
+
+          await browser.close();
+          log("=== CHROME SCENARIOS DONE ===");
+          EOF
+          { echo "=== A: PROD CSS/HTML GREPS ==="; curl -s "$BASE/" -o /tmp/home.html; curl -s https://ryangraphix.vercel.app/ -o /tmp/home.html; grep -oE '/_next/static/css/[^"]+\.css' /tmp/home.html | head -2; CSS=$(grep -oE '/_next/static/css/[^"]+\.css' /tmp/home.html | head -1); curl -s "https://ryangraphix.vercel.app$CSS" -o /tmp/prod.css; wc -c /tmp/prod.css; grep -o '#app-loader{[^}]*}' /tmp/prod.css | head -c 600; echo; grep -o '@keyframes loader-failsafe{[^}]*}' /tmp/prod.css; grep -c 'loader-failsafe' /tmp/prod.css; grep -o 'animation:[^;]*loader-failsafe[^;]*' /tmp/prod.css | head -2; grep -c 'app-loader' /tmp/home.html; } >> /tmp/browser-report.txt 2>&1
+          node probe.mjs >> /tmp/browser-report.txt 2>&1; echo "chrome probe exit=$?" >> /tmp/browser-report.txt
+          cat > webkit.mjs <<'EOF'
+          import { webkit } from "playwright";
+          import fs from "node:fs";
+          const BASE = "https://ryangraphix.vercel.app";
+          const R = [];
+          const log = (s) => { R.push(s); fs.appendFileSync("/tmp/browser-report.txt", s + "\n"); };
+          try {
+            log("=== E: WEBKIT (Safari engine) ===");
+            const b = await webkit.launch();
+            const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+            page.on("pageerror", (e) => log("[webkit] PAGEERROR " + String(e).split("\n")[0]));
+            page.on("console", (m) => { if (m.type() === "error") log("[webkit] CONSOLE-ERR " + m.text().slice(0, 200)); });
+            page.on("requestfailed", (r) => log("[webkit] REQFAIL " + r.url().slice(0, 110) + " :: " + r.failure()?.errorText));
+            await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => log("[webkit] GOTO " + e.message));
+            for (let t = 0; t <= 10; t++) {
+              const s = await page.evaluate(() => {
+                const el = document.getElementById("app-loader");
+                if (!el) return { present: false };
+                const cs = getComputedStyle(el);
+                return { present: true, opacity: cs.opacity, visibility: cs.visibility };
+              }).catch((e) => ({ err: e.message }));
+              log(`[webkit] t=${t}s ${JSON.stringify(s)}`);
+              if (s.present === false || s.opacity === "0") break;
+              await page.waitForTimeout(1000);
+            }
+            const fin = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent?.trim(), bodyStart: document.body.innerText.trim().slice(0, 100) })).catch((e) => ({ err: e.message }));
+            log("[webkit] final " + JSON.stringify(fin));
+            await b.close();
+          } catch (e) { log("[webkit] SCENARIO FAIL " + e.message); }
+          EOF
+          node webkit.mjs >> /tmp/browser-report.txt 2>&1; echo "webkit probe exit=$?" >> /tmp/browser-report.txt
+          cat /tmp/browser-report.txt
+      - name: Publish deep-probe report
+        run: |
+          gh issue create --repo "${{ github.repository }}" \
+            --title "TEMP deep probe v4 (run ${{ github.run_id }})" \
+            --body-file /tmp/browser-report.txt
+          sleep 30
+          python3 - <<'PYEOF'
+          import base64, os
+          for img in ['/tmp/shots/nojs.jpg']:
+              if os.path.exists(img):
+                  b64 = base64.b64encode(open(img, 'rb').read()).decode()
+                  print(img, len(b64))
+                  if len(b64) < 60000:
+                      open('/tmp/shot-body.txt', 'w').write("TEMP screenshot nojs (base64 jpeg)\n\n```\n" + b64 + "\n```\n")
+          PYEOF
+          [ -f /tmp/shot-body.txt ] && gh issue create --repo "${{ github.repository }}" \
+            --title "TEMP screenshot nojs run ${{ github.run_id }}" \
+            --body-file /tmp/shot-body.txt || echo "no screenshot published"
