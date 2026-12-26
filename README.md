@@ -1,94 +1,134 @@
-# Reyyan Graphix Designz — Portfolio
+# Reyyan Graphix Designz — Portfolio & Client Portal
 
-Personal portfolio for Syed Reyyan Abbas Rizvi. React, TypeScript and Vite with a black-and-gold brand identity, pointer-responsive CSS 3D depth, a pre-rendered homepage, locally optimized screenshots, and direct links to live projects and their source code.
+A Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 web app with
+Supabase Auth/Postgres, protected client dashboard, admin console, live
+inquiry updates (Realtime), and installable PWA support (Serwist).
 
-## Projects
+## Features
 
-| Project                | Live site                        | Source                                             |
-| ---------------------- | -------------------------------- | -------------------------------------------------- |
-| Flappy Club            | https://ryangame.vercel.app      | https://github.com/reyyanking110/Ryan-s-Game       |
-| Flow Prompt Assistant  | https://pmp4flow.vercel.app      | https://github.com/reyyanking110/Video-prompt-gent |
-| BlinkLens              | https://blink-catcher.vercel.app | https://github.com/reyyanking110/blink-eye-catcher |
-| Reyyan Graphix Designz | https://ryangraphix.vercel.app   | https://github.com/reyyanking110/Ryan-s-Portfolio  |
+- **Public site** — hero, DB-driven selected work with project detail
+  pages (`/projects/[slug]`), about, services, channel card, and a
+  contact/inquiry form.
+- **Client portal** — sign up / log in (`/signup`, `/login`), dashboard
+  (`/dashboard`) to send and track inquiries with live status updates,
+  profile (`/profile`) and settings (`/settings`).
+- **Admin console** (`/admin`, role-gated) — inquiry inbox with status
+  pipeline, internal notes, status history, and project/service CRUD.
+- **API** — `POST /api/inquiries` (validated guest + signed-in
+  submissions), `GET /api/health`.
+- **PWA** — manifest + Serwist service worker with offline precache,
+  runtime caching, and `/offline` fallback.
 
-Project previews are captured from the actual project pages (BlinkLens with camera tracking off). The portfolio preview shows the current design; re-capture it after any visual redesign. The supplied logo, portrait and service artwork live under `public/brand/`. No artificial work samples have been added.
+## Quick start
 
-Motion respects the OS `prefers-reduced-motion` setting and disables hover depth on touch screens.
-
-## Architecture
-
-Only the files below are part of the live site — start here when editing:
-
-| File                         | Purpose                                                                                                                                 |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/App.tsx`                | The whole page: header/nav, hero, projects, about, services, channels, footer. Pointer tilt is a small CSS-variable handler (`onTilt`). |
-| `src/components/Contact.tsx` | Contact section and form (WhatsApp/email drafts — see below).                                                                           |
-| `src/data.ts`                | Single source of truth for brand contacts, projects and channels. `src/data.test.ts` guards its shape and image references.             |
-| `src/index.css`              | All styling (plain CSS custom properties; no Tailwind, no CSS framework).                                                               |
-| `src/main.tsx`               | Client entry: hydrates the prerendered HTML, or client-renders in dev.                                                                  |
-| `src/entry-server.tsx`       | Server entry used only at build time to pre-render the page.                                                                            |
-| `scripts/prerender.mjs`      | Injects the pre-rendered markup into `dist/index.html` during build.                                                                    |
-
-There is intentionally no backend and only two runtime dependencies (`react`, `react-dom`). Everything else is dev tooling.
-
-### Why prerender + hydrate?
-
-`npm run build` produces a static `dist/` where the homepage HTML is already rendered (fast first paint, readable by crawlers/no-JS visitors), then React hydrates it to enable the menu and contact form. `npm run dev` serves the same app without prerendering, so treat the production build — not dev — as the source of truth for initial HTML. The copyright year is the one deliberate exception: it is filled in after hydration so a long-lived deploy never shows a stale year.
-
-## Loading screen & web app (PWA)
-
-**Loading screen.** A self-contained intro lives directly in `index.html` (`#app-loader` with critical inline CSS), so it paints instantly — before the JS bundle — with a 3D gold coin, orbiting halo, staggered brand letters and a progress bar. Because it sits outside `#root`, it never interferes with hydration. On mount, `src/App.tsx` dismisses it once the window has loaded (minimum 1.5 s display, 4 s safety timeout), playing a curtain exit. Repeat views within the same tab session skip the intro instantly, users with `prefers-reduced-motion` skip straight through, a CSS failsafe hides the loader after 6 s even if the JS bundle fails, and with JavaScript disabled a `<noscript>` style hides it entirely.
-
-**Installable web app.** The site is an installable PWA:
-
-- `public/manifest.webmanifest` — name, standalone display, theme colors, and 192/512 + maskable icons (generated from `public/brand/logo.webp` by `scripts/optimize-images.py`, alongside the Apple touch icon).
-- `public/sw.js` — a small hand-written service worker (no library): precaches the app shell, serves navigations network-first with an offline fallback to the cached page, images stale-while-revalidate, and hashed JS/CSS cache-first. It is registered in production only, after window load, via `src/pwa.ts`. Bump `CACHE_NAME` in `sw.js` when the caching strategy changes; `sw.js` itself is served `no-cache` (see `vercel.json`) so updates are picked up promptly.
-
-After deploying, verify in Chrome DevTools → Application that the manifest is valid, the service worker is active, and the site still loads with the network throttled to “Offline” (reload once online first so the cache is warm).
-
-## Development
-
-Use Node.js 20.19+ or 22.12+ (pinned in `.nvmrc` and `engines` in `package.json`) and npm.
-
-```sh
-npm ci
-npm run dev            # local development (no prerender)
-npm run typecheck
-npm run lint
-npm run format         # format the repo with Prettier
-npm run format:check
-npm test
-npm run test:coverage
-npm run build          # production build + prerender into dist/
-npm run preview        # serve the production build locally
+```bash
+npm install
+cp .env.example .env.local   # fill in the values below
+npm run dev                  # http://localhost:3000
 ```
 
-No backend, credentials or environment variables are needed. CI (`.github/workflows/ci.yml`) runs format-check, lint, typecheck, tests with coverage, and the full build on every push and pull request — run the same commands before pushing.
+Scripts: `dev`, `build`, `start`, `lint`, `typecheck`,
+`format` / `format:check`, `test:smoke` (run against a production
+server: `npm run build && npm run start -- -p 3100 && npm run test:smoke`).
 
-### Images
+## Environment variables
 
-Full-size source images are committed under `public/brand/` and `public/previews/`. Responsive variants (`portrait-480.webp`, `flappy-640.webp`, …), the 1200×630 social-share image (`public/previews/og.webp`), and the PWA app icons (`icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png`) are derived files. After replacing any source image, regenerate them with:
+| Variable                               | Required | Notes                                                     |
+| -------------------------------------- | -------- | --------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | yes      | Project URL                                               |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes      | Publishable (`sb_publishable_…`) key                      |
+| `SUPABASE_SECRET_KEY`                  | yes      | Server-only secret/service key — never expose client-side |
+| `NEXT_PUBLIC_SITE_URL`                 | yes      | Public origin, e.g. `http://localhost:3000`               |
 
-```sh
-pip install pillow
-python3 scripts/optimize-images.py
+## Supabase
+
+> **Shared project note:** this app currently runs on the existing
+> **EduPilot-Staging** Supabase project (free-tier org limit is 2 active
+> projects). Its tables are namespaced by purpose (`profiles`,
+> `projects`, `services`, `inquiries`, …) and don't collide with the
+> `irg_*` tables. To move to a dedicated project later: create one,
+> run `supabase/migrations/20261225000000_initial_schema.sql` against
+> it, copy the new keys into `.env.local` / Vercel env vars, and add
+> your origins to that project's Auth redirect allow-list.
+
+Schema (migration in `supabase/migrations/`):
+
+- `profiles` — one row per auth user, `role` (`client`/`admin`); a
+  trigger blocks non-admins from changing roles.
+- `projects`, `services` — public content; only published/active rows
+  are readable by visitors (RLS).
+- `inquiries` — guest (name+email, CHECK-enforced) or signed-in
+  (`user_id`) submissions; status starts at `new` and only admins can
+  change it (guard trigger). Every status change is written to
+  `inquiry_status_history`.
+- `inquiry_notes` — admin-only internal notes.
+- Realtime is enabled on `inquiries` + `inquiry_status_history`.
+
+### Becoming admin
+
+1. Sign up at `/signup` and confirm your email.
+2. In the Supabase SQL editor (or via your admin tooling):
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
-Commit the regenerated variants together with the new source image. `src/data.test.ts` fails if a referenced image or variant is missing.
+3. Visit `/admin`.
 
-### Contact form
+### Auth redirects
 
-The form does not transmit anything itself. It validates name/message (with an accessible live-region error and focus moved to the offending field), then opens WhatsApp or the visitor's email app with a pre-filled draft — nothing sends automatically. Character limits (100 for name, 2000 for message) keep `mailto:`/WhatsApp links within practical URL limits.
+Add these to the project's Auth → URL Configuration allow-list:
+`http://localhost:3000/**`, `https://ryangraphix.vercel.app/**`, and
+your Vercel preview pattern (`https://*-*.vercel.app/**`). The
+confirmation email links back through `/auth/callback`.
+
+## Routes
+
+| Path                                 | Access      | Description                        |
+| ------------------------------------ | ----------- | ---------------------------------- |
+| `/`                                  | public      | Homepage                           |
+| `/projects/[slug]`                   | public      | Project detail                     |
+| `/login`, `/signup`                  | guest       | Auth                               |
+| `/dashboard`                         | signed-in   | My inquiries + new inquiry form    |
+| `/dashboard/inquiries/[id]`          | owner/admin | Inquiry detail + progress timeline |
+| `/profile`, `/settings`              | signed-in   | Display name, password, session    |
+| `/admin`                             | admin       | Inbox with status filters          |
+| `/admin/inquiries/[id]`              | admin       | Pipeline, notes, history, delete   |
+| `/admin/projects`, `/admin/services` | admin       | Content CRUD                       |
+| `/api/inquiries`, `/api/health`      | —           | Route handlers                     |
+
+Route protection runs in `src/proxy.ts` (Next 16's middleware
+replacement): it refreshes the Supabase session and redirects
+signed-out visitors from protected paths to `/login?next=…`. Every
+server action/layout re-checks auth (`src/lib/auth.ts`) and Postgres
+RLS enforces the same rules in the database.
+
+## PWA
+
+Serwist (`@serwist/next`) compiles `src/app/sw.ts` to `public/sw.js`
+during production builds (disabled in dev). It precaches the app
+shell and prerendered pages, runtime-caches with the recommended
+Next.js strategies, and falls back to `/offline`. The installable
+manifest lives at `public/manifest.webmanifest` with brand icons.
 
 ## Deployment (Vercel)
 
-Deployment settings are committed in `vercel.json` (Vite framework, `npm ci` install, `npm run build`, `dist` output, security headers, and cache rules for hashed assets vs. brand/preview images). Use the existing **Reyyan Graphix Designz** Vercel project rather than creating another domain.
+1. Import the repo; framework preset **Next.js**.
+2. Add the four environment variables above for Production + Preview.
+3. Production domain: `ryangraphix.vercel.app` (already in the Supabase
+   redirect allow-list).
 
-After deploying, confirm the four project links, screenshots, contact form and navigation still work — including on a mobile viewport, where the menu and form are exercised differently.
+## Structure
 
-## Notes
-
-- **Channels:** only handles verified live are listed in `src/data.ts`. Two earlier YouTube URLs returned 404 and were removed; re-add them there (not in markup) once correct handles are confirmed.
-- **License:** see [`LICENSE`](LICENSE) — all rights reserved; brand artwork is not for reuse.
-
-Styling respects reduced-motion settings and keyboard focus (visible focus outline, skip link, labelled fields, Escape-to-close mobile menu).
+```
+src/
+  app/            routes: (public) site, (app) portal, admin, api, auth
+  components/     ui/ primitives, layout/ shell, features/
+  lib/
+    supabase/     browser/server/proxy clients + database.types.ts
+    data/         the only layer that talks to Supabase tables
+    auth.ts       getCurrentProfile / requireAuth / requireAdmin
+    validations.ts  zod schemas shared by forms, actions, API
+  proxy.ts        session refresh + protected-route guard
+supabase/migrations/  initial schema + seed
+```
