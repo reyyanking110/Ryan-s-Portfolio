@@ -30,4 +30,21 @@ const serwistInstance = new serwist.Serwist({
 
 serwistInstance.addEventListeners();
 
+// Self-heal visitors upgrading from the previous (Vite-era) deployment:
+// its service worker used different cache names ("workbox-precache-*")
+// and can serve a stale app shell whose assets no longer exist. Once
+// this worker takes control (skipWaiting + clientsClaim above), delete
+// every cache that does not belong to Serwist so the old shell can
+// never be served again.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      await Promise.all(
+        names.filter((name) => !name.startsWith("serwist")).map((name) => caches.delete(name)),
+      );
+    })(),
+  );
+});
+
 export {};

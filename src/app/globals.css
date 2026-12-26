@@ -28,9 +28,9 @@
     @apply bg-paper font-sans text-ink antialiased;
   }
 
-  body.app-loading {
-    overflow: hidden;
-  }
+  /* NOTE: body.app-loading intentionally does NOT lock scrolling.
+     The loader is a fixed overlay; if JavaScript is slow or dead the
+     CSS failsafe fades it out and the page must remain fully usable. */
 
   ::selection {
     background: var(--color-gold);
@@ -77,7 +77,7 @@
   color: var(--color-ink);
   clip-path: inset(0 0 0 0);
   transition: clip-path 0.75s cubic-bezier(0.76, 0, 0.24, 1);
-  animation: loader-failsafe 0.6s ease 6s forwards;
+  animation: loader-failsafe 0.6s ease 3.5s forwards;
 }
 
 #app-loader::before {
