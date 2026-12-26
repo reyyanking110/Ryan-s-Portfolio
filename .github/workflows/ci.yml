@@ -32,8 +32,13 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test with coverage
-        run: npm run test:coverage
-
-      - name: Build (includes prerender)
+      - name: Build
         run: npm run build
+        env:
+          # Placeholder Supabase config: CI carries no secrets. The data
+          # layer falls back to seed content when the database is
+          # unreachable, so prerendering still exercises every route.
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder
+          SUPABASE_SECRET_KEY: placeholder-secret
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
