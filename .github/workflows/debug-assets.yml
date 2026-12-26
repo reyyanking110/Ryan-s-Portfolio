@@ -1,8 +1,9 @@
 name: debug-assets
 
 # TEMPORARY diagnostic workflow: probes the production deployment the way a
-# browser would (homepage HTML -> referenced CSS/JS assets -> HTTP status).
-# Delete this file after diagnosis.
+# browser would (homepage HTML -> referenced CSS/JS assets -> HTTP status)
+# and publishes the results as a GitHub issue (sandbox cannot read run logs).
+# Delete this file and the issue after diagnosis.
 
 on:
   push:
@@ -10,29 +11,47 @@ on:
     paths:
       - .github/workflows/debug-assets.yml
 
+permissions:
+  issues: write
+
 jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Probe production assets
         run: |
+          set +e
+          OUT=/tmp/probe-out.txt
+          : > "$OUT"
           BASE="https://ryangraphix.vercel.app"
-          echo "=== homepage ==="
-          curl -s -o /tmp/home.html -w "GET / -> %{http_code} %{size_download} bytes\n" "$BASE/"
-          echo "--- asset refs in homepage HTML ---"
-          grep -oE '(src|href)="[^"]+"' /tmp/home.html | grep -E '_next/static' | sort -u | head -40
-          echo "--- probing every referenced asset ---"
-          for u in $(grep -oE '/_next/static/[^"]+' /tmp/home.html | sort -u); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE$u")
-            echo "$code $u"
-          done
-          echo "--- _next/image optimizer ---"
-          curl -s -o /dev/null -w "GET /_next/image -> %{http_code}\n" "$BASE/_next/image?url=%2Fbrand%2Fportrait.webp&w=828&q=75"
-          echo "--- css content sanity (first asset) ---"
-          css=$(grep -oE '/_next/static/css/[^"]+' /tmp/home.html | head -1)
-          echo "css=$css"
-          [ -n "$css" ] && curl -s "$BASE$css" | head -c 400
-          echo ""
-          echo "--- response headers for homepage ---"
-          curl -sI "$BASE/" | head -20
+          {
+            echo "=== homepage ==="
+            curl -s -o /tmp/home.html -w "GET / -> %{http_code} %{size_download} bytes\n" "$BASE/"
+            echo "--- asset refs in homepage HTML ---"
+            grep -oE '(src|href)="[^"]+"' /tmp/home.html | grep -E '_next/static' | sort -u | head -40
+            echo "--- probing every referenced asset ---"
+            for u in $(grep -oE '/_next/static/[^"]+' /tmp/home.html | sort -u); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE$u")
+              echo "$code $u"
+            done
+            echo "--- _next/image optimizer ---"
+            curl -s -o /dev/null -w "GET /_next/image -> %{http_code}\n" "$BASE/_next/image?url=%2Fbrand%2Fportrait.webp&w=828&q=75"
+            echo "--- css content sanity (first asset) ---"
+            css=$(grep -oE '/_next/static/css/[^"]+' /tmp/home.html | head -1)
+            echo "css=$css"
+            [ -n "$css" ] && curl -s "$BASE$css" | head -c 300
+            echo ""
+            echo "--- response headers for homepage ---"
+            curl -sI "$BASE/" | head -20
+            echo "--- response headers for css asset ---"
+            [ -n "$css" ] && curl -sI "$BASE$css" | head -20
+          } >> "$OUT" 2>&1
+          cat "$OUT"
+      - name: Publish probe results as issue
+        run: |
+          gh issue create --repo "${{ github.repository }}" \
+            --title "TEMP production probe results (run ${{ github.run_id }})" \
+            --body-file /tmp/probe-out.txt
