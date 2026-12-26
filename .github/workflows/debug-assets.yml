@@ -1,0 +1,59 @@
+name: debug-assets
+
+# TEMPORARY post-deploy verification: valid guest inquiry against
+# PRODUCTION must return 201 (was HTTP 500 before the fix); also checks
+# invalid payload 400, sitemap contents, canonical/OG tags, and that the
+# portfolio-as-project no longer appears. Test row is deleted afterwards
+# via the database connector. Delete this file/issue after verification.
+
+on:
+  push:
+    branches: [arena/bb32798d-ryan-s-portfolio]
+    paths:
+      - .github/workflows/debug-assets.yml
+
+permissions:
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Post-deploy verification probe
+        run: |
+          set +e
+          OUT=/tmp/verify-probe.txt; : > "$OUT"
+          BASE="https://ryangraphix.vercel.app"
+          {
+            echo "=== valid guest inquiry (marked AUDIT TEST, expect 201) ==="
+            curl -s -w "\nHTTP %{http_code}\n" -X POST "$BASE/api/inquiries" \
+              -H "Content-Type: application/json" \
+              -d '{"name":"Audit Test Inquiry","email":"audit-test@example.com","phone":"","service":"Web development","budget":"","message":"Automated post-deploy verification inquiry - please ignore and delete. Confirming the production form now saves to the database."}'
+            echo ""
+            echo "=== invalid payload (expect 400) ==="
+            curl -s -o /dev/null -w "HTTP %{http_code}\n" -X POST "$BASE/api/inquiries" \
+              -H "Content-Type: application/json" -d '{"email":"bad","message":"hi"}'
+            echo "=== SEO checks on production ==="
+            curl -s "$BASE/" -o /tmp/h.html
+            echo "canonical: $(grep -o '<link rel="canonical"[^>]*' /tmp/h.html)"
+            echo "JSON-LD: $(grep -c 'application/ld+json' /tmp/h.html)"
+            echo "loader text occurrences: $(grep -c 'Loading Reyyan Graphix' /tmp/h.html)"
+            echo "portfolio-as-project on homepage: $(grep -c 'reyyan-graphix-designz' /tmp/h.html)"
+            echo "--- sitemap.xml ---"
+            curl -s "$BASE/sitemap.xml"
+            echo "--- unpublished slug (expect 404) ---"
+            curl -s -o /dev/null -w "HTTP %{http_code}\n" "$BASE/projects/reyyan-graphix-designz"
+            echo "--- project page canonical + tech ---"
+            curl -s "$BASE/projects/blinklens" | grep -o '<link rel="canonical"[^>]*'
+            curl -s "$BASE/projects/blinklens" | grep -c 'Built with'
+          } >> "$OUT" 2>&1
+          cat "$OUT"
+      - name: Publish report
+        run: |
+          sleep 15
+          gh issue create --repo "${{ github.repository }}" \
+            --title "TEMP post-deploy verification (run ${{ github.run_id }})" \
+            --body-file /tmp/verify-probe.txt
