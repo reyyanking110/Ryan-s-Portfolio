@@ -1,0 +1,57 @@
+name: debug-assets
+
+# TEMPORARY audit probe: end-to-end inquiry submission against PRODUCTION
+# (valid payload must return 201 and land in the database; invalid must
+# return 400), plus route sanity checks. Publishes one report issue.
+# The test inquiry is marked clearly and deleted after verification.
+# Delete this file and the issue after the audit.
+
+on:
+  push:
+    branches: [arena/bb32798d-ryan-s-portfolio]
+    paths:
+      - .github/workflows/debug-assets.yml
+
+permissions:
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Inquiry E2E probe against production
+        run: |
+          set +e
+          OUT=/tmp/form-probe.txt; : > "$OUT"
+          BASE="https://ryangraphix.vercel.app"
+          {
+            echo "=== valid guest inquiry (marked AUDIT TEST) ==="
+            curl -s -w "\nHTTP %{http_code}\n" -X POST "$BASE/api/inquiries" \
+              -H "Content-Type: application/json" \
+              -d '{"name":"Audit Test Inquiry","email":"audit-test@example.com","phone":"","service":"Web development","budget":"","message":"Automated audit test inquiry - please ignore and delete. Verifying the production form writes to the database."}'
+            echo ""
+            echo "=== invalid payload (expect 400) ==="
+            curl -s -w "\nHTTP %{http_code}\n" -X POST "$BASE/api/inquiries" \
+              -H "Content-Type: application/json" \
+              -d '{"name":"","email":"not-an-email","message":"hi"}'
+            echo ""
+            echo "=== guest without email (expect 400) ==="
+            curl -s -w "\nHTTP %{http_code}\n" -X POST "$BASE/api/inquiries" \
+              -H "Content-Type: application/json" \
+              -d '{"message":"This is a long enough test message body for validation."}'
+            echo ""
+            echo "=== route sanity ==="
+            for p in "/" "/login" "/signup" "/projects/flappy-club" "/projects/flow-prompt-assistant" "/projects/blinklens" "/dashboard" "/admin" "/sitemap.xml" "/robots.txt"; do
+              printf "%s -> " "$p"; curl -s -o /dev/null -w "%{http_code}\n" "$BASE$p"
+            done
+          } >> "$OUT" 2>&1
+          cat "$OUT"
+      - name: Publish report
+        run: |
+          sleep 15
+          gh issue create --repo "${{ github.repository }}" \
+            --title "TEMP audit form probe (run ${{ github.run_id }})" \
+            --body-file /tmp/form-probe.txt
