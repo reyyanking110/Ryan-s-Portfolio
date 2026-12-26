@@ -1,0 +1,137 @@
+name: debug-assets
+
+# TEMPORARY verification probe (post-fix): confirm production now renders
+# complete content with JavaScript DISABLED, in WebKit (Safari engine),
+# and under Slow 3G + 4x CPU throttling. Publishes one report issue.
+# Delete this file and the issue after verification.
+
+on:
+  push:
+    branches: [arena/bb32798d-ryan-s-portfolio]
+    paths:
+      - .github/workflows/debug-assets.yml
+
+permissions:
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Post-fix verification probe
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/probe" && cd "$RUNNER_TEMP/probe"
+          npm init -y >/dev/null 2>&1
+          npm i puppeteer-core@23 playwright >/dev/null 2>&1
+          npx playwright install webkit >/tmp/webkit-install.log 2>&1
+          sudo npx playwright install-deps webkit >>/tmp/webkit-install.log 2>&1
+          echo "webkit install+deps done" >> /tmp/browser-report.txt
+          cat > probe.mjs <<'EOF'
+          import puppeteer from "puppeteer-core";
+          import fs from "node:fs";
+          const BASE = "https://ryangraphix.vercel.app";
+          const log = (s) => { console.log(s); fs.appendFileSync("/tmp/browser-report.txt", s + "\n"); };
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", headless: "new", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+
+          function wire(page, label) {
+            page.on("pageerror", (e) => log(`[${label}] PAGEERROR ${(e.stack || e.message || "").split("\n")[0]}`));
+            page.on("response", (r) => { if (r.status() >= 400) log(`[${label}] HTTP${r.status()} ${r.url().slice(0, 100)}`); });
+          }
+
+          // ---------- B: JavaScript disabled (the reported failure) ----------
+          try {
+            log("=== B2: JS DISABLED (post-fix) ===");
+            const ctx = await browser.createBrowserContext();
+            const page = await ctx.newPage();
+            wire(page, "nojs2");
+            await page.setJavaScriptEnabled(false);
+            await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => log("[nojs2] GOTO " + e.message));
+            await sleep(1500);
+            const info = await page.evaluate(() => {
+              const loader = document.getElementById("app-loader");
+              const cs = loader ? getComputedStyle(loader) : null;
+              const text = document.body.innerText;
+              return {
+                loaderPresent: !!loader,
+                loaderDisplay: cs?.display ?? "-",
+                h1: document.querySelector("h1")?.textContent?.trim(),
+                hasSelectedWork: text.includes("Selected work"),
+                hasFlappy: text.includes("Flappy Club"),
+                hasServices: text.includes("Web development"),
+                textStart: text.trim().slice(0, 140),
+              };
+            }).catch((e) => ({ err: e.message }));
+            log("[nojs2] " + JSON.stringify(info));
+            await ctx.close();
+          } catch (e) { log("[nojs2] SCENARIO FAIL " + e.message); }
+
+          // ---------- D: Slow 3G + CPU throttle (JS on) ----------
+          try {
+            log("=== D2: SLOW 3G + 4x CPU (post-fix) ===");
+            const ctx = await browser.createBrowserContext();
+            const page = await ctx.newPage();
+            wire(page, "slow2");
+            await page.emulate({ viewport: { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, userAgent: "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36" });
+            try {
+              const cdp = await page.target().createCDPSession();
+              await cdp.send("Network.enable");
+              await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: (400 * 1024) / 8, uploadThroughput: (400 * 1024) / 8, connectionType: "cellular3g" });
+              await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+            } catch (e) { log("[slow2] throttle setup failed: " + e.message); }
+            await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 90000 }).catch((e) => log("[slow2] GOTO " + e.message));
+            for (let t = 0; t <= 20; t++) {
+              const s = await page.evaluate(() => {
+                const el = document.getElementById("app-loader");
+                const h1 = document.querySelector("h1")?.textContent?.trim();
+                return { loader: !!el, display: el ? getComputedStyle(el).display : "-", h1 };
+              }).catch(() => ({}));
+              log(`[slow2] t=${t}s ${JSON.stringify(s)}`);
+              if (s.h1 && s.loader === false) break;
+              if (t < 20) await sleep(1000);
+            }
+            await ctx.close();
+          } catch (e) { log("[slow2] SCENARIO FAIL " + e.message); }
+
+          await browser.close();
+          log("=== CHROME DONE ===");
+          EOF
+          node probe.mjs 2>&1 | tail -40
+          cat > webkit.mjs <<'EOF'
+          import { webkit } from "playwright";
+          import fs from "node:fs";
+          const BASE = "https://ryangraphix.vercel.app";
+          const log = (s) => { console.log(s); fs.appendFileSync("/tmp/browser-report.txt", s + "\n"); };
+          try {
+            log("=== E2: WEBKIT (Safari engine) ===");
+            const b = await webkit.launch();
+            const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+            page.on("pageerror", (e) => log("[webkit2] PAGEERROR " + String(e).split("\n")[0]));
+            page.on("console", (m) => { if (m.type() === "error") log("[webkit2] CONSOLE-ERR " + m.text().slice(0, 200)); });
+            page.on("requestfailed", (r) => log("[webkit2] REQFAIL " + r.url().slice(0, 100) + " :: " + (r.failure()?.errorText || "?")));
+            await page.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }).catch((e) => log("[webkit2] GOTO " + e.message));
+            for (let t = 0; t <= 10; t++) {
+              const s = await page.evaluate(() => {
+                const el = document.getElementById("app-loader");
+                return { loader: !!el, display: el ? getComputedStyle(el).display : "-", h1: document.querySelector("h1")?.textContent?.trim() };
+              }).catch((e) => ({ err: e.message }));
+              log(`[webkit2] t=${t}s ${JSON.stringify(s)}`);
+              if (s.loader === false && s.h1) break;
+              await page.waitForTimeout(1000);
+            }
+            await b.close();
+          } catch (e) { log("[webkit2] SCENARIO FAIL " + e.message); }
+          EOF
+          node webkit.mjs 2>&1 | tail -20
+          { echo "=== A2: PROD HTML GREPS (post-fix) ==="; curl -s https://ryangraphix.vercel.app/ -o /tmp/home.html; wc -c /tmp/home.html; echo "h1 count: $(grep -oc '<h1' /tmp/home.html)"; echo "Loading-page occurrences: $(grep -oc 'Loading page' /tmp/home.html || true)"; echo "aria-busy occurrences: $(grep -oc 'aria-busy' /tmp/home.html || true)"; echo "RC swaps: $(grep -c '\$RC' /tmp/home.html || true)"; CSS=$(grep -oE '/_next/static/css/[^"]+\.css' /tmp/home.html | head -1); echo "css=$CSS"; curl -s "https://ryangraphix.vercel.app$CSS" -o /tmp/prod.css; grep -o '#app-loader{[^}]*}' /tmp/prod.css | head -c 400; echo; grep -o '@keyframes loader-failsafe{[^}]*}' /tmp/prod.css; } >> /tmp/browser-report.txt 2>&1
+          cat /tmp/browser-report.txt
+      - name: Publish verification report
+        run: |
+          sleep 20
+          gh issue create --repo "${{ github.repository }}" \
+            --title "TEMP post-fix verification (run ${{ github.run_id }})" \
+            --body-file /tmp/browser-report.txt
