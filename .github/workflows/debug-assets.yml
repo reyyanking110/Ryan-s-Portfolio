@@ -1,8 +1,9 @@
 name: debug-assets
 
-# TEMPORARY diagnostic workflow: loads production in headless Chrome the way
-# a real browser would, captures console/page/network errors, and publishes
-# the results as a GitHub issue (the sandbox cannot read run logs).
+# TEMPORARY diagnostic workflow: loads production in headless Chrome
+# (desktop + throttled mobile), samples the intro loader over time,
+# captures screenshots + console/network errors, and publishes results
+# as GitHub issues (the sandbox cannot read run logs or artifacts).
 # Delete this file and the issues after diagnosis.
 
 on:
@@ -17,70 +18,104 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: Browser probe of production
+      - name: Browser probe (desktop + mobile) with screenshots
         run: |
           set +e
-          mkdir -p "$RUNNER_TEMP/probe" && cd "$RUNNER_TEMP/probe"
+          mkdir -p "$RUNNER_TEMP/probe" /tmp/shots && cd "$RUNNER_TEMP/probe"
           npm init -y >/dev/null 2>&1
           npm i puppeteer-core@23 >/dev/null 2>&1
           cat > probe.mjs <<'EOF'
           import puppeteer from "puppeteer-core";
+          import fs from "node:fs";
           const BASE = "https://ryangraphix.vercel.app";
-          const exe = ["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium-browser","/usr/bin/chromium"].find((p)=>{try{return !!p;}catch{return false;}});
-          const browser = await puppeteer.launch({
-            executablePath: exe || undefined,
-            headless: "new",
-            args: ["--no-sandbox","--disable-dev-shm-usage"],
-          });
-          const page = await browser.newPage();
-          await page.setViewport({ width: 1280, height: 800 });
+          const REPORT = "/tmp/browser-report.txt";
           const lines = [];
           const log = (s) => { lines.push(s); console.log(s); };
-          page.on("console", (m) => log(`CONSOLE[${m.type()}] ${m.text()}`));
-          page.on("pageerror", (e) => log(`PAGEERROR ${e.stack || e.message}`));
-          page.on("requestfailed", (r) => log(`REQFAIL ${r.method()} ${r.url()} :: ${r.failure()?.errorText}`));
-          page.on("response", (r) => { if (r.status() >= 400) log(`HTTP${r.status()} ${r.url()}`); });
-          try {
-            await page.goto(BASE + "/", { waitUntil: "networkidle2", timeout: 45000 });
-          } catch (e) {
-            log("GOTO_ERROR " + e.message);
+          const browser = await puppeteer.launch({
+            executablePath: "/usr/bin/google-chrome",
+            headless: "new",
+            args: ["--no-sandbox", "--disable-dev-shm-usage"],
+          });
+
+          async function newPage(label) {
+            const page = await browser.newPage();
+            page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") log(`[${label}] CONSOLE[${m.type()}] ${m.text()}`); });
+            page.on("pageerror", (e) => log(`[${label}] PAGEERROR ${e.stack || e.message}`));
+            page.on("requestfailed", (r) => log(`[${label}] REQFAIL ${r.method()} ${r.url()} :: ${r.failure()?.errorText}`));
+            page.on("response", (r) => { if (r.status() >= 400) log(`[${label}] HTTP${r.status()} ${r.url()}`); });
+            return page;
           }
-          log("--- waiting 8s for hydration/loader ---");
-          await new Promise((r) => setTimeout(r, 8000));
-          const info = await page.evaluate(async () => {
-            const loader = document.getElementById("app-loader");
-            const cs = loader ? getComputedStyle(loader) : null;
-            let swRegs = "n/a";
-            try {
-              const regs = await navigator.serviceWorker.getRegistrations();
-              swRegs = regs.map((r) => r.scope + " state=" + (r.active?.state || r.installing?.state || r.waiting?.state || "?")).join("; ") || "(none)";
-            } catch (e) { swRegs = "ERR " + e.message; }
-            return {
-              title: document.title,
-              bodyClass: document.body.className,
-              loaderPresent: !!loader,
-              loaderOpacity: cs?.opacity,
-              loaderVisibility: cs?.visibility,
-              loaderDisplay: cs?.display,
-              h1: document.querySelector("h1")?.textContent?.trim(),
-              bodyTextStart: document.body.innerText.trim().slice(0, 160),
-              scrollH: document.documentElement.scrollHeight,
-              swRegs,
-            };
-          }).catch((e) => ({ evaluateError: e.message }));
-          log("--- DOM state after 8s ---");
-          log(JSON.stringify(info, null, 2));
+
+          async function sampleLoader(page, label, seconds) {
+            for (let t = 0; t <= seconds; t++) {
+              const s = await page.evaluate(() => {
+                const loader = document.getElementById("app-loader");
+                const cs = loader ? getComputedStyle(loader) : null;
+                return {
+                  loader: !!loader,
+                  opacity: cs?.opacity ?? "-",
+                  visibility: cs?.visibility ?? "-",
+                  bodyClass: document.body.className.slice(0, 60),
+                };
+              }).catch((e) => ({ err: e.message }));
+              log(`[${label}] t=${t}s ${JSON.stringify(s)}`);
+              if (t < seconds) await new Promise((r) => setTimeout(r, 1000));
+            }
+          }
+
+          // --- Desktop session ---
+          log("=== DESKTOP 1280x800 ===");
+          const desk = await newPage("desk");
+          await desk.setViewport({ width: 1280, height: 800 });
+          try { await desk.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 45000 }); } catch (e) { log("[desk] GOTO_ERROR " + e.message); }
+          await sampleLoader(desk, "desk", 8);
+          await desk.screenshot({ path: "/tmp/shots/desk-after8s.jpg", type: "jpeg", quality: 35 });
+          await desk.close();
+
+          // --- Mobile session, Slow 4G throttling ---
+          log("=== MOBILE 390x844 + Slow 4G ===");
+          const mob = await newPage("mob");
+          await mob.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+          await mob.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1");
+          await mob.emulateNetworkConditions({ offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+          try { await mob.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 60000 }); } catch (e) { log("[mob] GOTO_ERROR " + e.message); }
+          await mob.screenshot({ path: "/tmp/shots/mob-early.jpg", type: "jpeg", quality: 35 });
+          await sampleLoader(mob, "mob", 12);
+          const minfo = await mob.evaluate(() => ({
+            h1: document.querySelector("h1")?.textContent?.trim(),
+            bodyOverflow: getComputedStyle(document.body).overflow,
+            scrollH: document.documentElement.scrollHeight,
+            innerTextStart: document.body.innerText.trim().slice(0, 120),
+          })).catch((e) => ({ err: e.message }));
+          log("[mob] final " + JSON.stringify(minfo));
+          await mob.screenshot({ path: "/tmp/shots/mob-after12s.jpg", type: "jpeg", quality: 35 });
+          await mob.close();
+
           await browser.close();
-          const fs = await import("node:fs");
-          fs.writeFileSync(process.env.OUTFILE || "/tmp/browser-probe.txt", lines.join("\n"));
+          fs.writeFileSync(REPORT, lines.join("\n"));
           EOF
-          node probe.mjs 2>&1 | tee /tmp/browser-probe.txt
-      - name: Publish probe results as issue
+          node probe.mjs 2>&1 | tee /tmp/browser-report.txt
+          ls -la /tmp/shots/
+      - name: Publish report + screenshots as issues
         run: |
           gh issue create --repo "${{ github.repository }}" \
-            --title "TEMP browser probe results (run ${{ github.run_id }})" \
-            --body-file /tmp/browser-probe.txt
+            --title "TEMP browser probe v2 (run ${{ github.run_id }})" \
+            --body-file /tmp/browser-report.txt
+          python3 - <<'PYEOF'
+          import base64, glob, os
+          for img in sorted(glob.glob('/tmp/shots/*.jpg')):
+              name = os.path.basename(img)
+              b64 = base64.b64encode(open(img, 'rb').read()).decode()
+              body = f"TEMP screenshot {name} (base64 jpeg)\n\n```\n{b64}\n```\n"
+              open(f'/tmp/shots/{name}.txt', 'w').write(body)
+              print(name, len(b64))
+          PYEOF
+          for f in /tmp/shots/*.jpg.txt; do
+            gh issue create --repo "${{ github.repository }}" \
+              --title "TEMP screenshot $(basename "$f" .jpg.txt) run ${{ github.run_id }}" \
+              --body-file "$f"
+          done
