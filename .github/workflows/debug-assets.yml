@@ -5,7 +5,10 @@ name: debug-assets
 # Delete this file after diagnosis.
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [arena/bb32798d-ryan-s-portfolio]
+    paths:
+      - .github/workflows/debug-assets.yml
 
 jobs:
   probe:
